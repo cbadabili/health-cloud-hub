@@ -6,7 +6,7 @@
 
 ## How this handoff works
 
-The process proposed in PR #23 (`AGENTS.md`, not merged yet):
+The process in `AGENTS.md` ("Planned handoffs"):
 1. Claude wrote this packet.
 2. **Codex does every step on this branch** and hands back as a draft PR.
 3. Claude reviews and finishes it on the same branch.
