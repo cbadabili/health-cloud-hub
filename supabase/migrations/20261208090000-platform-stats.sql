@@ -36,7 +36,8 @@ REVOKE ALL ON FUNCTION public.platform_stats() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.platform_stats() TO authenticated;
 
 -- Return timezone and provider labels only for providers tied to rows the
--- current portal user is allowed to read. This also covers inactive providers
+-- current portal user is allowed to read (visits, notes, prescriptions,
+-- invoices). This also covers inactive providers
 -- that are absent from the public bookable-provider list.
 CREATE OR REPLACE FUNCTION public.my_portal_provider_details()
 RETURNS TABLE (provider_id uuid, display_name text, practice_name text, timezone text)
@@ -57,6 +58,9 @@ AS $$
   ) OR EXISTS (
     SELECT 1 FROM public.appointments AS a
     WHERE a.provider_id = p.id AND public.is_portal_patient(a.patient_id)
+  ) OR EXISTS (
+    SELECT 1 FROM public.invoices AS i
+    WHERE i.provider_id = p.id AND public.is_portal_patient(i.patient_id)
   )
 $$;
 

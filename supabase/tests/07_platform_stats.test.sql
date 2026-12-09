@@ -36,11 +36,18 @@ VALUES (:'practice_bw', :'patient_id', :'portal_patient', 'verified', :'clinicia
 SELECT tests.is((SELECT count(*)::integer FROM public.patients), 1, 'test fixture contains a patient row');
 SELECT tests.is((SELECT count(*)::integer FROM public.medical_records), 1, 'test fixture contains a clinical row');
 
+-- A second clinician who only appears on an invoice (e.g. no longer takes bookings).
+SELECT tests.create_user('billing-doctor@x', '{"role":"doctor"}') AS billing_doctor \gset
+SELECT tests.add_staff(:'practice_bw', :'billing_doctor', 'clinician') AS billing_membership \gset
+SELECT id AS billing_provider FROM public.providers WHERE user_id = :'billing_doctor' AND practice_id = :'practice_bw' \gset
+INSERT INTO public.invoices (practice_id, patient_id, provider_id, amount, invoice_number)
+VALUES (:'practice_bw', :'patient_id', :'billing_provider', 250, 'INV-STATS-1');
+
 SELECT tests.login(:'platform_admin');
 SELECT tests.is((public.platform_stats()->'practices_by_country'->>'BW')::integer, 1, 'super admin gets the Botswana practice count');
 SELECT tests.is((public.platform_stats()->'practices_by_country'->>'ZA')::integer, 1, 'super admin gets the South Africa practice count');
-SELECT tests.is((public.platform_stats()->>'active_staff_memberships')::integer, 2, 'only active staff memberships are counted');
-SELECT tests.is((public.platform_stats()->>'pending_doctor_verifications')::integer, 1, 'pending doctor verifications are counted');
+SELECT tests.is((public.platform_stats()->>'active_staff_memberships')::integer, 3, 'only active staff memberships are counted');
+SELECT tests.is((public.platform_stats()->>'pending_doctor_verifications')::integer, 1, 'pending doctor verifications are counted (the billing doctor is still not_submitted)');
 SELECT tests.is((public.platform_stats()->>'approved_doctor_verifications')::integer, 1, 'approved doctor verifications are counted');
 SELECT tests.is((SELECT count(*)::integer FROM public.patients), 0, 'super admin cannot read patient rows');
 SELECT tests.is((SELECT count(*)::integer FROM public.medical_records), 0, 'super admin cannot read clinical rows');
@@ -49,8 +56,9 @@ SELECT tests.login(:'clinician', 'aal2');
 SELECT tests.throws('SELECT public.platform_stats()', 'NOT_ALLOWED', 'clinician cannot read platform stats');
 SELECT tests.is((SELECT count(*)::integer FROM public.my_portal_provider_details()), 0, 'provider details are not exposed without a portal link');
 SELECT tests.login(:'portal_patient');
-SELECT tests.is((SELECT count(*)::integer FROM public.my_portal_provider_details()), 1, 'portal user gets provider details for linked clinical rows');
-SELECT tests.is((SELECT timezone FROM public.my_portal_provider_details()), 'Africa/Gaborone', 'portal provider details include the practice timezone');
+SELECT tests.is((SELECT count(*)::integer FROM public.my_portal_provider_details()), 2, 'portal user gets provider details for linked clinical rows and invoices');
+SELECT tests.is((SELECT timezone FROM public.my_portal_provider_details() WHERE provider_id = :'provider_id'), 'Africa/Gaborone', 'portal provider details include the practice timezone');
+SELECT tests.ok(EXISTS (SELECT 1 FROM public.my_portal_provider_details() WHERE provider_id = :'billing_provider'), 'a doctor seen only on an invoice is named on the portal');
 SELECT tests.throws('SELECT public.platform_stats()', 'NOT_ALLOWED', 'patient cannot read platform stats');
 SELECT tests.anon();
 SELECT tests.throws('SELECT public.platform_stats()', 'permission denied|NOT_ALLOWED', 'anonymous caller cannot read platform stats');

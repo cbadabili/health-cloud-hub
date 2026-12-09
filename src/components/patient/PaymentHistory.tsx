@@ -25,7 +25,7 @@ interface Invoice {
   provider?: BookableProvider;
 }
 
-type BookableProvider = Database["public"]["Functions"]["list_bookable_providers"]["Returns"][number];
+type BookableProvider = Database["public"]["Functions"]["my_portal_provider_details"]["Returns"][number];
 
 /** Totals per currency, e.g. "P 450.00 + R 200.00" (a patient may be seen in both countries). */
 const sumByCurrency = (list: Invoice[]) => {
@@ -59,7 +59,8 @@ const PaymentHistory = () => {
       }
       const [{ data, error }, { data: providers }] = await Promise.all([
         supabase.from('invoices').select('*').in('patient_id', patientIds).order('created_at', { ascending: false }),
-        supabase.rpc('list_bookable_providers'),
+        // Covers every doctor on this patient's records, including ones no longer taking bookings.
+        supabase.rpc('my_portal_provider_details'),
       ]);
 
       if (error) throw error;

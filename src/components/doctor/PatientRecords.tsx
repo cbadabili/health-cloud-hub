@@ -225,7 +225,7 @@ const PatientRecords = () => {
       <Tabs defaultValue="records" className="space-y-4">
         <TabsList>
           <TabsTrigger value="records">Medical Records</TabsTrigger>
-          <TabsTrigger value="patients">My Patients</TabsTrigger>
+          <TabsTrigger value="patients">{isNurseReadOnly ? "Patients" : "My Patients"}</TabsTrigger>
         </TabsList>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4">
@@ -315,7 +315,7 @@ const PatientRecords = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                My Patients ({filteredPatients.length})
+                {isNurseReadOnly ? "Patients" : "My Patients"} ({filteredPatients.length})
               </CardTitle>
             </CardHeader>
             <CardContent>

@@ -146,7 +146,56 @@ The database tests need a local Postgres 15+ superuser: set `PGHOST`, `PGPORT`,
 
 ## Review (Claude)
 
-_(checks re-run on the branch head and their results; gaps found and the commit that filled each; CI status; what the founder is asked to approve.)_
+Reviewed 2026-12-09 on the branch head after Codex's work (`110a744`,
+committed and pushed by the founder because Codex's sandbox couldn't write to
+`.git`). Codex marked steps 1–7 BLOCKED only because its Windows sandbox
+couldn't run the checks; I ran them here.
+
+**Checks re-run** (Linux, Postgres 17):
+- `scripts/test-db.sh`: all **181** checks pass. That's the earlier 164, plus
+  17 in `07_platform_stats`.
+- `npm test`: 11 pass. `npx tsc -p tsconfig.app.json --noEmit`: pass.
+  `npm run lint`: 0 errors. `npm run build`: pass.
+- **Browser checks** (fake backend, 26 checks, all pass):
+  - Patient overview: no made-up stats; real doctor, Gaborone time and counts;
+    the empty state suggests booking.
+  - Patient records: real visit and prescription; "View details" works;
+    allergies say "Ask your practice"; no Download buttons.
+  - Super-admin: real totals from `platform_stats`; Subscriptions, Payments
+    and Claims say "Coming soon".
+  - Nurse: tabs are Patients, Notes and Prescriptions; read-only notice; no
+    "New …" buttons.
+  - The "not configured" screen appears when settings are missing.
+  - No sideways scrolling on phone.
+- **Screenshots:** 20, covering patient overview, patient records,
+  super-admin, nurse notes and the not-configured screen, each at 390px and
+  desktop, light and dark. Kept in the review session; not committed, because
+  the repository is public.
+- **Acceptance greps** from steps 1, 2, 3 and 5: all clean.
+
+**Security review:**
+- `platform_stats()` returns totals only; it's `SECURITY DEFINER`,
+  `search_path = ''`, revoked from `PUBLIC` and `anon`, and refuses anyone but
+  `super_admin`.
+- Tests prove a platform admin still reads 0 patient and clinical rows.
+- `my_portal_provider_details()` (Codex's addition, so portal screens can name
+  inactive doctors) returns only doctors on rows the portal user may read.
+- No merged migration was edited; no secrets in the diff.
+
+**Gaps found and filled** (commit after `110a744` on this branch):
+1. **Payments named no doctor and showed "Date unavailable"** for invoices from
+   a doctor who no longer takes bookings. `my_portal_provider_details()` now
+   also covers invoices, with a new test; `PaymentHistory` uses it.
+2. **Nurse sub-tab said "My Patients"** but lists the practice's patients. It's
+   now "Patients" for nurses.
+
+**CI:** see the PR checks on the final head.
+
+**For the founder to approve:**
+- Merge, and the new migration `20261208090000-platform-stats.sql`. It goes
+  live with the next `deploy.sh staging` and then `prod`.
+- Decision A (super-admin totals): Codex used the proposed set. Keep it?
+- Decision B (footer phone): removed; email only. Add a real number?
 
 ## Approval
 
