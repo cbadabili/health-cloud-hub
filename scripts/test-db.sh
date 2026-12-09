@@ -31,8 +31,15 @@ dropdb --if-exists -f "$TEMPLATE" >/dev/null 2>&1 || dropdb --if-exists "$TEMPLA
 createdb "$TEMPLATE"
 psql_strict -d "$TEMPLATE" -f "$TESTS/setup/00_supabase_stubs.sql"
 
+passed=0
 for migration in $(ls "$MIGRATIONS"/*.sql | sort); do
   name="$(basename "$migration")"
+  before_fixture="$TESTS/migrations/${name%.sql}.before.sql"
+  after_fixture="$TESTS/migrations/${name%.sql}.after.sql"
+  if [[ -f "$before_fixture" ]]; then
+    echo "   (pre-migration fixture) $name"
+    psql_strict -d "$TEMPLATE" -f "$before_fixture"
+  fi
   if is_known_broken "$name"; then
     echo "   (lenient) $name"
     psql -X -q -v VERBOSITY=terse -d "$TEMPLATE" -f "$migration" >/dev/null 2>&1 || true
@@ -40,10 +47,14 @@ for migration in $(ls "$MIGRATIONS"/*.sql | sort); do
     echo "   $name"
     psql_strict -d "$TEMPLATE" -f "$migration" 2>&1 | { grep -v "NOTICE" || true; }
   fi
+  if [[ -f "$after_fixture" ]]; then
+    echo "   (migration assertions) $name"
+    psql_strict -d "$TEMPLATE" -f "$after_fixture"
+    passed=$((passed + 1))
+  fi
 done
 psql_strict -d "$TEMPLATE" -f "$TESTS/setup/10_test_helpers.sql"
 
-passed=0
 failed_files=()
 
 run_file() {

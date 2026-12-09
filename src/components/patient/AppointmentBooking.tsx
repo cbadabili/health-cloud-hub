@@ -42,8 +42,15 @@ interface UpcomingAppointment {
   provider_id: string;
   appointment_date: string;
   appointment_type: string;
+  status: string;
   reason_for_visit: string | null;
 }
+
+const STATUS_LABELS: Record<string, string> = {
+  booked: "Booked",
+  checked_in: "Checked in",
+  in_room: "With your clinician",
+};
 
 const DEFAULT_TZ = "Africa/Gaborone";
 
@@ -90,9 +97,9 @@ const AppointmentBooking = () => {
     }
     const { data, error } = await supabase
       .from("appointments")
-      .select("id, provider_id, appointment_date, appointment_type, reason_for_visit")
+      .select("id, provider_id, appointment_date, appointment_type, status, reason_for_visit")
       .in("patient_id", patientIds)
-      .eq("status", "scheduled")
+      .in("status", ["booked", "checked_in", "in_room"])
       .gte("appointment_date", new Date().toISOString())
       .order("appointment_date", { ascending: true });
     if (error) toast.error("Could not load your appointments.");
@@ -381,34 +388,36 @@ const AppointmentBooking = () => {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-2 py-1 rounded-full text-xs bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300">
-                        Booked
+                      <span className="px-2 py-1 rounded-full text-xs bg-muted text-muted-foreground">
+                        {STATUS_LABELS[appointment.status] ?? appointment.status}
                       </span>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="outline" size="sm" disabled={cancelling === appointment.id}>
-                            {cancelling === appointment.id ? "Cancelling..." : "Cancel"}
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Cancel this appointment?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Your appointment with {name} on {day} at{" "}
-                              {toSlotTime(appointment.appointment_date, tz)} will be cancelled and the time released.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Keep appointment</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => handleCancelAppointment(appointment)}
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            >
-                              Cancel appointment
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      {appointment.status === "booked" && (
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="outline" size="sm" disabled={cancelling === appointment.id}>
+                              {cancelling === appointment.id ? "Cancelling..." : "Cancel"}
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Cancel this appointment?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Your appointment with {name} on {day} at{" "}
+                                {toSlotTime(appointment.appointment_date, tz)} will be cancelled and the time released.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Keep appointment</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleCancelAppointment(appointment)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Cancel appointment
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      )}
                     </div>
                   </li>
                 );

@@ -1,6 +1,6 @@
 # Increment 2: front desk (Task B)
 
-**Owner:** Codex (step 2) <!-- then: Claude (review) → founder (merge) -->
+**Owner:** Claude (review)
 **Branch:** `codex/increment-2-front-desk` from `main` at `0b0954d`
 **Planned:** 2026-12-09 16:38 +0000 by Claude, at the founder's request: "handoff to Codex"
 
@@ -146,29 +146,49 @@ codex exec --sandbox workspace-write "Follow docs/handoffs/2026-12-09-increment-
 
 ---
 
-**Codex acknowledgement:** _(one line with real time, then start.)_
+**Codex acknowledgement:** 2026-12-09 16:41 UTC — Started steps 1–10 on `codex/increment-2-front-desk`; will commit each completed step and keep the work local.
 
 ## Hand-back (Codex)
 
 - Files changed (and new migrations, in order):
+  - New migration `supabase/migrations/20261210090000-front-desk.sql`, after `20261208090000-platform-stats.sql`.
+  - New coverage `supabase/tests/08_front_desk.test.sql`, migration fixtures under `supabase/tests/migrations/`, and `supabase/tests/concurrency/room_race.sh`; updated `scripts/test-db.sh`, `04_patient_booking.test.sql`, `06_tenancy_foundation.test.sql`, and `concurrency/booking_race.sh`.
+  - New diary, Today queue, booking and appointment action dialogs, availability admin, shared patient search and diary helpers/tests; updated staff workspace, patient detail, patient booking/dashboard/telehealth screens, doctor appointment/telehealth screens, Supabase types, and booking/practice error maps.
 - Checks run (exact commands):
+  - `npm run lint` — exit 0, 0 errors, 12 warnings (remaining warnings are existing hook/Fast Refresh warnings).
+  - `npm run build` — exit 0.
+  - `git diff --check` — exit 0.
+  - `Get-ChildItem src -Recurse -File | Select-String -SimpleMatch -Pattern "'scheduled'",'"scheduled"'` — no matches.
+  - `npm test` — attempted; Vitest is not installed in this workspace (`vitest` not recognized).
+  - `npm exec --offline -- tsc --typeRoots ./node_modules/@types -p tsconfig.app.json --noEmit` — attempted; Node failed with `EPERM` while resolving the user-profile parent directory.
+  - `bash scripts/test-db.sh` — attempted; Windows denied Bash with `E_ACCESSDENIED`.
 - Results:
+  - The implementation and tests are present on this branch. The migration, DB tests, concurrency tests, and Vitest helper test could not be executed here.
+  - The requested per-step commits could not be created: Git cannot write `.git/index.lock` (`Permission denied`). Changes remain in the working tree. No push or PR was attempted.
+  - Diary/Today/booking/availability screenshots were not captured; this environment has no working database/test runner to provide authenticated practice data.
 - Where the evidence is:
+  - Migration and policy/function coverage: `supabase/migrations/20261210090000-front-desk.sql`, `supabase/tests/08_front_desk.test.sql`, and `supabase/tests/migrations/20261210090000-front-desk.*.sql`.
+  - UI and local time helper coverage: `src/components/practice/Diary.tsx`, `TodayQueue.tsx`, `BookAppointmentDialog.tsx`, `AppointmentActionsDialog.tsx`, `admin/AvailabilityAdmin.tsx`, `src/lib/diary.ts`, and `src/lib/diary.test.ts`.
+  - The clean old-status search and successful local lint/build are recorded above.
 - Unresolved risks, leads and decisions needed:
+  - Postgres migration application, all database assertions, and the overlapping-room race still need a Postgres 17 run.
+  - Vitest and TypeScript checks still need to run in an environment with the required binaries and permitted filesystem access; screenshots still need authenticated app data.
+  - Handoff defaults used: 30-minute bookings, 15-minute walk-ins, owner/manager/receptionist availability override, and no patient portal booking outside availability.
 - Exact next action and who:
+  - Founder: make the requested local commits (one per step) or provide a workspace where `.git` is writable. Claude (review) then runs `scripts/test-db.sh`, `npm test`, `npx tsc -p tsconfig.app.json --noEmit`, lint/build, captures the requested screenshots, and records any fixes on this branch. Founder handles any push and merge.
 
 | Step | Result (PASS / FAIL / BLOCKED) | Evidence |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
-| 7 | | |
-| 8 | | |
-| 9 | | |
-| 10 | | |
+| 1 | BLOCKED | Migration/status constraint, backfill fixture and test are present; the DB runner could not run. |
+| 2 | BLOCKED | Availability tables, RLS, integrity/audit triggers and role tests are present; DB tests could not run. |
+| 3 | BLOCKED | Provider/room locks, overlap tests and room race script are present; Postgres concurrency test could not run. |
+| 4 | BLOCKED | Audited RPCs, portal replacements and role/transition/diary tests are present; DB tests could not run. |
+| 5 | BLOCKED | Diary and booking UI are present; runtime/API proof and requested screenshots are outstanding. |
+| 6 | BLOCKED | Today queue and transition buttons are present; runtime/API proof and requested screenshots are outstanding. |
+| 7 | BLOCKED | Availability admin and clinician RLS test are present; API test and screenshot are outstanding. |
+| 8 | BLOCKED | Wiring and `src/lib/diary.test.ts` are present; old status search is clean, but Vitest could not run. |
+| 9 | BLOCKED | Lint/build and diff checks pass; DB, Vitest, TypeScript and screenshots remain unverified. |
+| 10 | BLOCKED | Hand-back filled; Git index is not writable, so per-step commits are absent. |
 
 ## Review (Claude)
 

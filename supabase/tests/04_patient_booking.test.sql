@@ -17,18 +17,27 @@ SELECT tests.add_staff(:'practice', :'unverified', 'clinician') \gset
 SELECT id AS unverified_provider FROM public.providers WHERE user_id = :'unverified' \gset
 SELECT tests.add_staff(:'practice', :'desk', 'receptionist') \gset
 SELECT (date_trunc('hour', now()) + interval '2 days 9 hours') AS slot \gset
+SELECT id AS site FROM public.sites WHERE practice_id = :'practice' LIMIT 1 \gset
+SELECT ((CURRENT_DATE + 50)::timestamp + TIME '09:00') AT TIME ZONE 'Africa/Gaborone' AS closed_slot \gset
+INSERT INTO public.provider_availability (practice_id, provider_id, site_id, weekday, start_time, end_time)
+SELECT :'practice', :'provider', :'site', weekday, '00:00', '23:59'
+FROM generate_series(0, 6) AS days(weekday);
+INSERT INTO public.availability_exceptions (practice_id, provider_id, date, reason)
+VALUES (:'practice', :'provider', CURRENT_DATE + 50, 'Practice closed');
 
 SELECT tests.anon();
 SELECT tests.throws($$ SELECT * FROM public.list_bookable_providers() $$, 'permission denied', 'anonymous visitors cannot list providers');
 SELECT tests.throws(format($f$ SELECT public.book_appointment(%L, %L, 'Checkup') $f$, :'provider', :'slot'), 'permission denied', 'anonymous visitors cannot book');
 
 SELECT tests.login(:'pat1');
+SELECT tests.throws(format($f$ SELECT public.book_appointment(%L, %L, 'Checkup') $f$, :'provider', :'closed_slot'),
+  'OUTSIDE_AVAILABILITY', 'portal booking respects provider availability exceptions');
 SELECT tests.is((SELECT count(*)::int FROM public.list_bookable_providers()), 1, 'patients see only verified providers');
 SELECT tests.ok((SELECT practice_name = 'Gaborone Family Clinic' AND currency = 'BWP' AND timezone = 'Africa/Gaborone' AND consultation_fee = 450
   FROM public.list_bookable_providers()), 'provider list has practice, currency, timezone and fee');
 SELECT tests.ok(public.book_appointment(:'provider', :'slot', '  Follow-up on blood pressure  ') IS NOT NULL, 'a patient can book a verified provider');
-SELECT tests.ok((SELECT appointment_type = 'in_person' AND status = 'scheduled' AND reason_for_visit = 'Follow-up on blood pressure'
-  FROM public.appointments), 'booking is saved in person, scheduled, with the reason trimmed');
+SELECT tests.ok((SELECT appointment_type = 'in_person' AND status = 'booked' AND reason_for_visit = 'Follow-up on blood pressure'
+  FROM public.appointments), 'booking is saved in person, booked, with the reason trimmed');
 SELECT tests.ok((SELECT source = 'portal' AND first_name = 'Ayanda' AND last_name = 'Dube' FROM public.patients),
   'the first booking creates a portal patient record from the profile');
 SELECT tests.is((SELECT status::text FROM public.patient_portal_links), 'pending', 'its portal link is pending until reception verifies it');
@@ -61,8 +70,8 @@ SELECT tests.login(:'pat1');
 SELECT public.cancel_my_appointment(:'appt');
 SELECT tests.is((SELECT status FROM public.appointments WHERE id = :'appt'), 'cancelled', 'a patient can cancel their own appointment');
 SELECT tests.throws(format($f$ SELECT public.cancel_my_appointment(%L) $f$, :'appt'), 'NOT_CANCELLABLE', 'it cannot be cancelled twice');
-WITH u AS (UPDATE public.appointments SET status = 'scheduled' RETURNING 1)
-SELECT tests.is((SELECT count(*)::int FROM u), 0, 'patients cannot change appointment status directly');
+SELECT tests.throws($$ UPDATE public.appointments SET status = 'booked' $$,
+  'permission denied|row-level security', 'patients cannot change appointment status directly');
 
 SELECT tests.login(:'pat2');
 SELECT tests.ok(public.book_appointment(:'provider', :'slot', 'Checkup') IS NOT NULL, 'a cancelled slot can be booked again');

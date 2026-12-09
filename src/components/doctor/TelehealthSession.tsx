@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -34,13 +34,7 @@ const TelehealthSession = () => {
   const [appointments, setAppointments] = useState<TelehealthAppointment[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (providerId) {
-      fetchTelehealthAppointments();
-    }
-  }, [providerId]);
-
-  const fetchTelehealthAppointments = async () => {
+  const fetchTelehealthAppointments = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('appointments')
@@ -74,7 +68,13 @@ const TelehealthSession = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [providerId, toast]);
+
+  useEffect(() => {
+    if (providerId) {
+      void fetchTelehealthAppointments();
+    }
+  }, [providerId, fetchTelehealthAppointments]);
 
   const todayAppointments = appointments.filter(apt => {
     const today = new Date().toDateString();
@@ -263,8 +263,15 @@ const TelehealthSession = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">{appointment.status}</Badge>
-                      {appointment.status === 'scheduled' && new Date(appointment.appointment_date) >= new Date() && (
+                      <Badge variant="outline">{{
+                        booked: "Booked",
+                        checked_in: "Checked in",
+                        in_room: "In room",
+                        no_show: "No show",
+                        cancelled: "Cancelled",
+                        completed: "Completed",
+                      }[appointment.status] ?? appointment.status}</Badge>
+                      {["booked", "checked_in", "in_room"].includes(appointment.status) && new Date(appointment.appointment_date) >= new Date() && (
                         <span className="px-2 py-1 rounded-full text-xs border border-border text-muted-foreground whitespace-nowrap">
                           Video coming soon
                         </span>

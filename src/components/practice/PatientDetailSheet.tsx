@@ -25,6 +25,7 @@ import {
   type NationalIdType,
 } from "@/lib/locale";
 import { FRONT_DESK_ROLES, SEX_LABELS, practiceErrorMessage } from "@/lib/practice";
+import BookAppointmentDialog from "./BookAppointmentDialog";
 
 type Patient = Database["public"]["Tables"]["patients"]["Row"];
 type Contact = Database["public"]["Tables"]["patient_contacts"]["Row"];
@@ -53,6 +54,7 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
   const [timeline, setTimeline] = useState<TimelineItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [bookingOpen, setBookingOpen] = useState(false);
 
   const tz = current?.timezone ?? "Africa/Gaborone";
   const canEdit = hasRole(...FRONT_DESK_ROLES);
@@ -166,9 +168,14 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
                     Details
                   </h3>
                   {canEdit && !merged && (
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
-                      <Pencil className="mr-1 h-4 w-4" /> Edit
-                    </Button>
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="outline" onClick={() => setBookingOpen(true)}>
+                        <Calendar className="mr-1 h-4 w-4" /> Book appointment
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
+                        <Pencil className="mr-1 h-4 w-4" /> Edit
+                      </Button>
+                    </div>
                   )}
                 </div>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -251,6 +258,15 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
             )}
           </div>
         )}
+        <BookAppointmentDialog
+          open={bookingOpen}
+          onOpenChange={setBookingOpen}
+          patient={patient}
+          onBooked={() => {
+            load();
+            onChanged();
+          }}
+        />
       </SheetContent>
     </Sheet>
   );

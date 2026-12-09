@@ -18,8 +18,14 @@ export type Database = {
         Row: {
           appointment_date: string
           appointment_type: string
+          booked_by: string | null
+          cancelled_reason: string | null
+          checked_in_at: string | null
+          completed_at: string | null
           created_at: string
+          ends_at: string
           id: string
+          in_room_at: string | null
           notes: string | null
           patient_id: string
           practice_id: string
@@ -33,8 +39,14 @@ export type Database = {
         Insert: {
           appointment_date: string
           appointment_type: string
+          booked_by?: string | null
+          cancelled_reason?: string | null
+          checked_in_at?: string | null
+          completed_at?: string | null
           created_at?: string
+          ends_at: string
           id?: string
+          in_room_at?: string | null
           notes?: string | null
           patient_id: string
           practice_id: string
@@ -48,8 +60,14 @@ export type Database = {
         Update: {
           appointment_date?: string
           appointment_type?: string
+          booked_by?: string | null
+          cancelled_reason?: string | null
+          checked_in_at?: string | null
+          completed_at?: string | null
           created_at?: string
+          ends_at?: string
           id?: string
+          in_room_at?: string | null
           notes?: string | null
           patient_id?: string
           practice_id?: string
@@ -58,6 +76,42 @@ export type Database = {
           room_id?: string | null
           site_id?: string
           status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      availability_exceptions: {
+        Row: {
+          created_at: string
+          date: string
+          end_time: string | null
+          id: string
+          practice_id: string
+          provider_id: string
+          reason: string
+          start_time: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date: string
+          end_time?: string | null
+          id?: string
+          practice_id: string
+          provider_id: string
+          reason: string
+          start_time?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          end_time?: string | null
+          id?: string
+          practice_id?: string
+          provider_id?: string
+          reason?: string
+          start_time?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -662,6 +716,42 @@ export type Database = {
         }
         Relationships: []
       }
+      provider_availability: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          practice_id: string
+          provider_id: string
+          site_id: string
+          start_time: string
+          updated_at: string
+          weekday: number
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          practice_id: string
+          provider_id: string
+          site_id: string
+          start_time: string
+          updated_at?: string
+          weekday: number
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          practice_id?: string
+          provider_id?: string
+          site_id?: string
+          start_time?: string
+          updated_at?: string
+          weekday?: number
+        }
+        Relationships: []
+      }
       rooms: {
         Row: {
           active: boolean
@@ -1067,6 +1157,65 @@ export type Database = {
           _appointment_id: string
         }
         Returns: undefined
+      }
+      staff_book_appointment: {
+        Args: {
+          _patient_id: string
+          _provider_id: string
+          _site_id: string
+          _room_id: string | null
+          _starts_at: string
+          _minutes: number
+          _type: string
+          _reason: string
+          _force?: boolean
+        }
+        Returns: string
+      }
+      reschedule_appointment: {
+        Args: {
+          _id: string
+          _starts_at: string
+          _minutes: number
+          _room_id: string | null
+        }
+        Returns: undefined
+      }
+      set_appointment_status: {
+        Args: {
+          _id: string
+          _status: string
+          _reason?: string | null
+        }
+        Returns: undefined
+      }
+      practice_diary: {
+        Args: {
+          _practice_id: string
+          _from: string
+          _to: string
+          _site_id?: string | null
+        }
+        Returns: {
+          id: string
+          patient_id: string
+          patient_name: string
+          provider_id: string
+          provider_name: string
+          site_id: string
+          site_name: string
+          room_id: string | null
+          room_name: string | null
+          appointment_date: string
+          ends_at: string
+          appointment_type: string
+          status: string
+          reason_for_visit: string | null
+          checked_in_at: string | null
+          in_room_at: string | null
+          completed_at: string | null
+          cancelled_reason: string | null
+        }[]
       }
       platform_stats: {
         Args: Record<PropertyKey, never>

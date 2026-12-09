@@ -3,11 +3,11 @@ import { Loader2, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { usePractice } from "@/hooks/usePractice";
-import { ID_TYPE_LABELS, formatCalendarDate, formatPhone, normalizePhone } from "@/lib/locale";
+import { ID_TYPE_LABELS, formatCalendarDate, formatPhone } from "@/lib/locale";
 import { FRONT_DESK_ROLES } from "@/lib/practice";
+import { searchPracticePatients } from "@/lib/practicePatients";
 import RegisterPatientDialog from "./RegisterPatientDialog";
 import PatientDetailSheet from "./PatientDetailSheet";
 
@@ -26,27 +26,7 @@ const PatientRegistry = () => {
   const search = useCallback(async () => {
     if (!current) return;
     setLoading(true);
-    let q = supabase
-      .from("patients")
-      .select("*")
-      .eq("practice_id", current.practice_id)
-      .eq("status", "active")
-      .order("last_name")
-      .order("first_name")
-      .limit(50);
-    const term = query.trim().replace(/[%_,()]/g, "");
-    if (term) {
-      const like = `%${term}%`;
-      const filters = [`first_name.ilike.${like}`, `last_name.ilike.${like}`, `id_number.ilike.${like}`, `email.ilike.${like}`];
-      const phone = normalizePhone(term, current.country);
-      if (phone) filters.push(`phone_e164.eq.${phone}`);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(term)) filters.push(`date_of_birth.eq.${term}`);
-      // "Mpho Kgosi" matches first and last name together.
-      const parts = term.split(/\s+/);
-      if (parts.length === 2) filters.push(`and(first_name.ilike.%${parts[0]}%,last_name.ilike.%${parts[1]}%)`);
-      q = q.or(filters.join(","));
-    }
-    const { data, error } = await q;
+    const { data, error } = await searchPracticePatients(current.practice_id, current.country, query);
     if (error) console.error("Patient search failed:", error.message);
     setPatients(data ?? []);
     setLoading(false);
