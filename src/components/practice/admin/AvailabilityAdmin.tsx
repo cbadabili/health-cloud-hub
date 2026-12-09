@@ -183,7 +183,7 @@ const AvailabilityAdmin = () => {
           <div className="space-y-1.5">
             <Label htmlFor="availability-provider">Provider</Label>
             {canManageAll ? (
-              <Select value={providerId} onValueChange={(value) => { resetHoursForm(); setProviderId(value); }}>
+              <Select value={providerId} onValueChange={(value) => { if (!value) return; resetHoursForm(); setProviderId(value); }}>
                 <SelectTrigger id="availability-provider"><SelectValue placeholder="Choose provider" /></SelectTrigger>
                 <SelectContent>{providers.map((provider) => <SelectItem key={provider.provider_id} value={provider.provider_id}>{provider.display_name}</SelectItem>)}</SelectContent>
               </Select>
@@ -191,7 +191,7 @@ const AvailabilityAdmin = () => {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="availability-site">Site</Label>
-            <Select value={siteId} onValueChange={(value) => { resetHoursForm(); setSiteId(value); }}>
+            <Select value={siteId} onValueChange={(value) => { if (!value) return; resetHoursForm(); setSiteId(value); }}>
               <SelectTrigger id="availability-site"><SelectValue placeholder="Choose site" /></SelectTrigger>
               <SelectContent>{sites.map((site) => <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>)}</SelectContent>
             </Select>
@@ -206,7 +206,7 @@ const AvailabilityAdmin = () => {
             <form onSubmit={saveHours} className="grid grid-cols-1 gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="availability-weekday">Day</Label>
-                <Select value={weekday} onValueChange={setWeekday}>
+                <Select value={weekday} onValueChange={(value) => { if (value) setWeekday(value); }}>
                   <SelectTrigger id="availability-weekday"><SelectValue /></SelectTrigger>
                   <SelectContent>{WEEKDAYS.map((day, index) => <SelectItem key={day} value={String(index)}>{day}</SelectItem>)}</SelectContent>
                 </Select>

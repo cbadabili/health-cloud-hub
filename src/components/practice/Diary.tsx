@@ -140,9 +140,12 @@ const Diary = () => {
     const providerExceptions = exceptions.filter((row) => row.provider_id === provider.provider_id);
     const busy = appointments.filter((appointment) => appointment.provider_id === provider.provider_id
       && appointment.site_id === siteId && !["cancelled", "no_show"].includes(appointment.status));
+    const now = Date.now();
     return generateAvailabilitySlots(day, diaryTimezone, hours, providerExceptions).filter((slot) => {
       const starts = new Date(slot.startsAt).getTime();
       const ends = starts + 30 * 60 * 1000;
+      // Times that have passed can't be booked (the database refuses them); use Walk-in instead.
+      if (starts <= now) return false;
       return !busy.some((appointment) => new Date(appointment.appointment_date).getTime() < ends
         && new Date(appointment.ends_at).getTime() > starts);
     });
@@ -217,7 +220,7 @@ const Diary = () => {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="diary-site">Site</Label>
-            <Select value={siteId} onValueChange={setSiteId}>
+            <Select value={siteId} onValueChange={(value) => { if (value) setSiteId(value); }}>
               <SelectTrigger id="diary-site"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All sites</SelectItem>
@@ -239,7 +242,7 @@ const Diary = () => {
         <div className="space-y-3 md:hidden">
           <div className="space-y-1.5">
             <Label htmlFor="diary-provider">Provider</Label>
-            <Select value={visibleProvider?.provider_id ?? ""} onValueChange={setMobileProviderId}>
+            <Select value={visibleProvider?.provider_id ?? ""} onValueChange={(value) => { if (value) setMobileProviderId(value); }}>
               <SelectTrigger id="diary-provider"><SelectValue placeholder="Choose provider" /></SelectTrigger>
               <SelectContent>{providers.map((provider) => <SelectItem key={provider.provider_id} value={provider.provider_id}>{provider.display_name}</SelectItem>)}</SelectContent>
             </Select>

@@ -192,7 +192,80 @@ codex exec --sandbox workspace-write "Follow docs/handoffs/2026-12-09-increment-
 
 ## Review (Claude)
 
-_(checks re-run on the branch head and their results; gaps found and the commit that filled each; CI status; what the founder is asked to approve.)_
+Reviewed 2026-12-09 on the branch head after Codex's work (`a31a756`,
+committed and pushed by the founder because Codex's sandbox couldn't write to
+`.git`). Codex marked its checks BLOCKED (Windows, no Postgres/bash); I ran
+them here.
+
+**Checks re-run** (Linux, Postgres 17):
+- `scripts/test-db.sh`: all **229** checks pass. That's 181 before, plus:
+  - 45 in `08_front_desk`;
+  - the upgrade assertion that an old `scheduled` visit becomes `booked`, with
+    `ends_at` filled;
+  - `room_race.sh`: two simultaneous bookings of one exclusive room, exactly
+    one succeeds.
+- `npm test`: 13 pass, including the new `diary.test.ts`.
+  `npx tsc -p tsconfig.app.json --noEmit`: pass. `npm run lint`: 0 errors.
+  `npm run build`: pass. No `'scheduled'` left in `src/`.
+- **Browser checks** against a fake backend, with the browser set to New York
+  to prove practice-local times. 22 checks pass:
+  - **Diary:** Gaborone times; no other practice's doctors; no past start
+    times.
+  - **Booking:** sends the right patient, doctor, time and length, with no
+    override unless ticked. A clash refused by the database shows a friendly
+    message, and the dialog stays open.
+  - **Rescheduling:** keeps the visit's room.
+  - **Today:** the buttons offered match the allowed transitions exactly;
+    "Check in" calls `set_appointment_status`; cancelling asks for a reason.
+  - **Availability:** shows for owners, not for receptionists.
+  - No sideways scrolling on phone.
+- **Screenshots:** 16, covering Diary, Today, the book dialog and
+  Availability, each at 390px and desktop, light and dark. Kept in the review
+  session, not committed (public repository).
+
+**Security review of `20261210090000-front-desk.sql`:**
+- **Double-booking:** enforced by a database trigger, so it holds whatever
+  screen writes. Locks are always taken doctor first, then room, so no
+  deadlock.
+- **Writes:** all appointment writes go through audited `SECURITY DEFINER`
+  functions (`search_path = ''`, revoked from `anon`). Direct
+  `INSERT`/`UPDATE`/`DELETE` on `appointments` is revoked.
+- **Reads:** `practice_diary` checks practice role and site scope per row.
+  Availability tables have RLS and are in the cross-practice check.
+- No merged migration was edited. Existing tests changed only for the new
+  `ends_at` column and `booked` status; one now expects an explicit refusal
+  instead of a silent no-op, because direct updates are now revoked.
+
+**Gaps found and filled** (commit after `a31a756`):
+1. **Booking from a Diary slot didn't pre-fill the doctor or site.**
+   - Cause: the Radix Select component reports an empty value when its
+     options are replaced while loading, wiping the pre-filled choice.
+   - Fix: every dropdown in the new screens now ignores empty values.
+2. **Rescheduling silently removed the visit's room**, the same cause.
+   - It sent `_room_id: null`, which also freed the room for double-booking.
+   - Confirmed before the fix (`null`) and after it (`r1`); covered by the
+     browser check.
+3. **The Diary offered start times that had already passed today.** The
+   database refused them; they're now hidden (use Walk-in instead).
+
+**Leads (not fixed, small):**
+- Day headers show ISO dates (`2026-12-09`); `formatDate` would read better.
+- `practice_diary` writes an audit entry on every diary load, which may make
+  the audit log busy. Fine for now; revisit if it's noisy.
+
+**CI:** see the PR checks on the final head.
+
+**For the founder to approve:**
+- Merge, and the new migration `20261210090000-front-desk.sql`. It goes live
+  with `deploy.sh staging`, then `prod`.
+- **Important after deploying:** online (portal) booking and staff booking
+  now follow each doctor's working hours. Until an owner or manager sets
+  hours in **Availability**:
+  - online booking refuses every time;
+  - staff bookings need the override.
+- Decisions: the defaults were used (30-minute bookings, 15-minute walk-ins;
+  owner, manager and receptionist may override hours; no portal booking
+  outside hours). Keep them?
 
 ## Approval
 

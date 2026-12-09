@@ -122,7 +122,7 @@ const TodayQueue = () => {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="today-site">Site</label>
-            <Select value={siteId} onValueChange={setSiteId}>
+            <Select value={siteId} onValueChange={(value) => { if (value) setSiteId(value); }}>
               <SelectTrigger id="today-site" className="w-full sm:w-52"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All sites</SelectItem>

@@ -152,7 +152,7 @@ const AppointmentActionsDialog = ({ appointment, practiceId, timezone, open, onO
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="reschedule-room">Room</Label>
-                  <Select value={roomId || "none"} onValueChange={(value) => setRoomId(value === "none" ? "" : value)}>
+                  <Select value={roomId || "none"} onValueChange={(value) => { if (value) setRoomId(value === "none" ? "" : value); }}>
                     <SelectTrigger id="reschedule-room"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">No room selected</SelectItem>

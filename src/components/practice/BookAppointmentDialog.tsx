@@ -258,10 +258,12 @@ const BookAppointmentDialog = ({
             )}
           </div>
 
+          {/* Radix Select reports an empty value when its options are replaced while loading;
+              ignore it so a pre-filled provider, site or room isn't wiped. */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="booking-provider">Provider</Label>
-              <Select value={providerId} onValueChange={setProviderId} disabled={loading}>
+              <Select value={providerId} onValueChange={(value) => { if (value) setProviderId(value); }} disabled={loading}>
                 <SelectTrigger id="booking-provider"><SelectValue placeholder="Choose provider" /></SelectTrigger>
                 <SelectContent>
                   {providers.map((provider) => <SelectItem key={provider.provider_id} value={provider.provider_id}>{provider.display_name}</SelectItem>)}
@@ -270,7 +272,7 @@ const BookAppointmentDialog = ({
             </div>
             <div className="space-y-2">
               <Label htmlFor="booking-site">Site</Label>
-              <Select value={siteId} onValueChange={(value) => { setSiteId(value); setRoomId(""); }} disabled={loading}>
+              <Select value={siteId} onValueChange={(value) => { if (!value) return; setSiteId(value); setRoomId(""); }} disabled={loading}>
                 <SelectTrigger id="booking-site"><SelectValue placeholder="Choose site" /></SelectTrigger>
                 <SelectContent>
                   {sites.map((site) => <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>)}
@@ -293,7 +295,7 @@ const BookAppointmentDialog = ({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="booking-room">Room</Label>
-              <Select value={roomId || "none"} onValueChange={(value) => setRoomId(value === "none" ? "" : value)}>
+              <Select value={roomId || "none"} onValueChange={(value) => { if (value) setRoomId(value === "none" ? "" : value); }}>
                 <SelectTrigger id="booking-room"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">No room selected</SelectItem>
@@ -303,7 +305,7 @@ const BookAppointmentDialog = ({
             </div>
             <div className="space-y-2">
               <Label htmlFor="booking-length">Length</Label>
-              <Select value={String(minutes)} onValueChange={(value) => setMinutes(Number(value))}>
+              <Select value={String(minutes)} onValueChange={(value) => { if (value) setMinutes(Number(value)); }}>
                 <SelectTrigger id="booking-length"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {[15, 30, 45, 60, 90, 120].map((value) => <SelectItem key={value} value={String(value)}>{value} minutes</SelectItem>)}
@@ -314,7 +316,7 @@ const BookAppointmentDialog = ({
 
           <div className="space-y-2">
             <Label htmlFor="booking-type">Visit type</Label>
-            <Select value={type} onValueChange={setType}>
+            <Select value={type} onValueChange={(value) => { if (value) setType(value); }}>
               <SelectTrigger id="booking-type"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="in_person">In person</SelectItem>
