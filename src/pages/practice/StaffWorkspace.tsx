@@ -27,13 +27,19 @@ const StaffWorkspace = () => {
 
   const tabs = useMemo(() => {
     const t: { id: string; label: string; icon: typeof Users }[] = [{ id: "patients", label: "Patients", icon: Users }];
-    // Clinical screens work on the clinician's own provider record.
+    // Clinicians use their own records; nurses without a provider can read the
+    // practice's clinical records through the existing RLS policies.
     if (current?.provider_id) {
       t.push(
         { id: "appointments", label: "My diary", icon: Calendar },
         { id: "records", label: "Notes", icon: FileText },
         { id: "prescriptions", label: "Prescriptions", icon: Pill },
         { id: "telehealth", label: "Telehealth", icon: Video },
+      );
+    } else if (current?.roles.includes("nurse")) {
+      t.push(
+        { id: "records", label: "Notes", icon: FileText },
+        { id: "prescriptions", label: "Prescriptions", icon: Pill },
       );
     }
     if (hasRole("owner", "manager")) {
@@ -45,7 +51,7 @@ const StaffWorkspace = () => {
       );
     }
     return t;
-  }, [current?.provider_id, hasRole]);
+  }, [current?.provider_id, current?.roles, hasRole]);
 
   const [tab, setTab] = useState("patients");
   // Switching practice can remove tabs; fall back to Patients.
@@ -111,20 +117,24 @@ const StaffWorkspace = () => {
             <TabsContent value="patients">
               <PatientRegistry />
             </TabsContent>
-            {current.provider_id && (
+            {(current.provider_id || current.roles.includes("nurse")) && (
               <>
-                <TabsContent value="appointments">
-                  <AppointmentScheduler />
-                </TabsContent>
+                {current.provider_id && (
+                  <TabsContent value="appointments">
+                    <AppointmentScheduler />
+                  </TabsContent>
+                )}
                 <TabsContent value="records">
                   <PatientRecords />
                 </TabsContent>
                 <TabsContent value="prescriptions">
                   <PrescriptionManager />
                 </TabsContent>
-                <TabsContent value="telehealth">
-                  <TelehealthSession />
-                </TabsContent>
+                {current.provider_id && (
+                  <TabsContent value="telehealth">
+                    <TelehealthSession />
+                  </TabsContent>
+                )}
               </>
             )}
             {hasRole("owner", "manager") && (

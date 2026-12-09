@@ -1,4 +1,4 @@
-import { Stethoscope, Mail, Phone, MapPin } from "lucide-react";
+import { Stethoscope, Mail, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Footer = () => {
@@ -24,11 +24,9 @@ const Footer = () => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-medical-blue" />
-                <span className="text-sm">support@clinithetics.com</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <Phone className="h-4 w-4 text-medical-blue" />
-                <span className="text-sm">+27 (0) 11 123 4567</span>
+                <a href="mailto:support@clinithetics.com" className="text-sm hover:text-medical-blue transition-colors">
+                  support@clinithetics.com
+                </a>
               </div>
               <div className="flex items-center gap-3">
                 <MapPin className="h-4 w-4 text-medical-blue" />
@@ -41,11 +39,8 @@ const Footer = () => {
           <div>
             <h3 className="text-white font-semibold mb-6">Product</h3>
             <ul className="space-y-3">
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">Features</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">Pricing</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">Security</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">Integrations</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">API Documentation</a></li>
+              <li><a href="/#features" className="text-gray-400 hover:text-medical-blue transition-colors">Features</a></li>
+              <li><a href="/#pricing" className="text-gray-400 hover:text-medical-blue transition-colors">Pricing</a></li>
             </ul>
           </div>
 
@@ -53,10 +48,7 @@ const Footer = () => {
           <div>
             <h3 className="text-white font-semibold mb-6">Support</h3>
             <ul className="space-y-3">
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">Help Center</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">Contact Support</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">Training</a></li>
-              <li><a href="#" className="text-gray-400 hover:text-medical-blue transition-colors">System Status</a></li>
+              <li><a href="mailto:support@clinithetics.com" className="text-gray-400 hover:text-medical-blue transition-colors">Contact Support</a></li>
               <li><Link to="/privacy#your-rights" className="text-gray-400 hover:text-medical-blue transition-colors">POPIA & DPA</Link></li>
             </ul>
           </div>

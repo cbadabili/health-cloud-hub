@@ -1068,6 +1068,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      platform_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      my_portal_provider_details: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          provider_id: string
+          display_name: string
+          practice_name: string
+          timezone: string
+        }[]
+      }
     }
     Enums: {
       app_role: "super_admin" | "doctor" | "patient"

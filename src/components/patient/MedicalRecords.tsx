@@ -1,79 +1,102 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, Download, Eye, Pill, Activity, User, Calendar } from "lucide-react";
+import { FileText, Pill, Activity, Calendar, User } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database, Json } from "@/integrations/supabase/types";
+import { formatDate } from "@/lib/locale";
+import { doctorName, myPortalPatientIds } from "@/lib/booking";
+
+type PortalProvider = Database["public"]["Functions"]["my_portal_provider_details"]["Returns"][number];
+type MedicalRecord = Pick<
+  Database["public"]["Tables"]["medical_records"]["Row"],
+  "id" | "provider_id" | "created_at" | "diagnosis" | "consultation_notes" | "treatment_plan" | "vital_signs"
+>;
+type Prescription = Pick<
+  Database["public"]["Tables"]["prescriptions"]["Row"],
+  "id" | "provider_id" | "created_at" | "medication_name" | "dosage" | "frequency" | "duration" | "instructions" | "status"
+>;
+
+const describeVitals = (vitals: Json | null) => {
+  if (!vitals || typeof vitals !== "object" || Array.isArray(vitals)) return null;
+  return Object.entries(vitals).filter(([, value]) => value !== null && value !== "");
+};
 
 const MedicalRecords = () => {
+  const { user } = useAuth();
   const [selectedRecord, setSelectedRecord] = useState<string | null>(null);
+  const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[]>([]);
+  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
+  const [providers, setProviders] = useState<PortalProvider[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const medicalRecords = [
-    {
-      id: "1",
-      date: "2024-03-10",
-      doctor: "Dr. Sarah Johnson",
-      type: "Consultation",
-      diagnosis: "Hypertension Follow-up",
-      notes: "Blood pressure well controlled with current medication. Continue current treatment plan.",
-      vitals: {
-        bloodPressure: "120/80",
-        heartRate: "72 bpm",
-        temperature: "36.8°C",
-        weight: "75 kg"
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadRecords = async () => {
+      setLoading(true);
+      setError(null);
+      if (!user) {
+        setMedicalRecords([]);
+        setPrescriptions([]);
+        setProviders([]);
+        setLoading(false);
+        return;
       }
-    },
-    {
-      id: "2",
-      date: "2024-02-15",
-      doctor: "Dr. Michael Chen",
-      type: "Lab Results",
-      diagnosis: "Annual Health Check",
-      notes: "All lab values within normal range. Cholesterol slightly elevated, recommend dietary changes.",
-      labResults: [
-        { test: "Cholesterol", value: "5.8 mmol/L", normal: "< 5.2 mmol/L", status: "high" },
-        { test: "Blood Sugar", value: "4.9 mmol/L", normal: "3.9-6.1 mmol/L", status: "normal" },
-        { test: "Hemoglobin", value: "14.2 g/dL", normal: "12-16 g/dL", status: "normal" }
-      ]
-    },
-    {
-      id: "3",
-      date: "2024-01-20",
-      doctor: "Dr. Emma Davis",
-      type: "Prescription",
-      diagnosis: "Acute Bronchitis",
-      notes: "7-day course of antibiotics prescribed. Return if symptoms persist.",
-      prescriptions: [
-        { medication: "Amoxicillin", dosage: "500mg", frequency: "3 times daily", duration: "7 days" },
-        { medication: "Cough Syrup", dosage: "10ml", frequency: "As needed", duration: "Until symptoms resolve" }
-      ]
-    }
-  ];
 
-  const currentPrescriptions = [
-    { 
-      medication: "Lisinopril", 
-      dosage: "10mg", 
-      frequency: "Once daily", 
-      prescribedBy: "Dr. Sarah Johnson",
-      startDate: "2023-08-15",
-      status: "Active"
-    },
-    { 
-      medication: "Metformin", 
-      dosage: "500mg", 
-      frequency: "Twice daily", 
-      prescribedBy: "Dr. Michael Chen",
-      startDate: "2023-10-01",
-      status: "Active"
-    }
-  ];
+      const patientIds = await myPortalPatientIds(user.id);
+      if (cancelled) return;
+      if (patientIds.length === 0) {
+        setMedicalRecords([]);
+        setPrescriptions([]);
+        setProviders([]);
+        setLoading(false);
+        return;
+      }
 
-  const allergies = ["Penicillin", "Shellfish"];
-  const bloodType = "A+";
+      const [recordResult, prescriptionResult, providerResult] = await Promise.all([
+        supabase
+          .from("medical_records")
+          .select("id, provider_id, created_at, diagnosis, consultation_notes, treatment_plan, vital_signs")
+          .in("patient_id", patientIds)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("prescriptions")
+          .select("id, provider_id, created_at, medication_name, dosage, frequency, duration, instructions, status")
+          .in("patient_id", patientIds)
+          .order("created_at", { ascending: false }),
+        supabase.rpc("my_portal_provider_details"),
+      ]);
+
+      if (cancelled) return;
+      if (recordResult.error || prescriptionResult.error || providerResult.error) {
+        setError("Could not load your records. Please refresh and try again.");
+        setMedicalRecords([]);
+        setPrescriptions([]);
+        setProviders([]);
+      } else {
+        setMedicalRecords(recordResult.data ?? []);
+        setPrescriptions(prescriptionResult.data ?? []);
+        setProviders(providerResult.data ?? []);
+      }
+      setLoading(false);
+    };
+
+    void loadRecords();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const providersById = new Map(providers.map((provider) => [provider.provider_id, provider]));
 
   return (
     <div className="space-y-6">
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Tabs defaultValue="records" className="w-full">
         <TabsList className="flex w-full md:grid md:grid-cols-4">
           <TabsTrigger value="records">Visit Records</TabsTrigger>
@@ -86,97 +109,93 @@ const MedicalRecords = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <FileText className="h-5 w-5" aria-hidden="true" />
                 Medical Visit Records
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {medicalRecords.map((record) => (
-                  <div key={record.id} className="border border-border rounded-lg p-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 bg-primary/10 rounded-lg">
-                          <FileText className="h-4 w-4 text-primary" />
+              {loading ? (
+                <p className="text-sm text-muted-foreground">Loading your medical records…</p>
+              ) : medicalRecords.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No medical records are available in this portal yet. Ask your practice if you expected to see a record.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {medicalRecords.map((record) => {
+                    const provider = providersById.get(record.provider_id);
+                    const isExpanded = selectedRecord === record.id;
+                    const vitals = describeVitals(record.vital_signs);
+
+                    return (
+                      <article key={record.id} className="border border-border rounded-lg p-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="p-2 bg-primary/10 rounded-lg shrink-0">
+                              <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                              <h4 className="font-semibold truncate">{record.diagnosis || "Clinical note"}</h4>
+                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" aria-hidden="true" />
+                                  {provider ? formatDate(record.created_at, provider.timezone) : "Date unavailable"}
+                                </span>
+                                <span className="flex items-center gap-1">
+                                  <User className="h-3 w-3" aria-hidden="true" />
+                                  {provider ? doctorName(provider.display_name) : "Your practice"}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-expanded={isExpanded}
+                            onClick={() => setSelectedRecord(isExpanded ? null : record.id)}
+                          >
+                            {isExpanded ? "Hide details" : "View details"}
+                          </Button>
                         </div>
-                        <div>
-                          <h4 className="font-semibold">{record.diagnosis}</h4>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <Calendar className="h-3 w-3" />
-                              {new Date(record.date).toLocaleDateString()}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <User className="h-3 w-3" />
-                              {record.doctor}
-                            </span>
-                            <Badge variant="outline">{record.type}</Badge>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => setSelectedRecord(record.id)}>
-                          <Eye className="h-4 w-4 mr-2" />
-                          View
-                        </Button>
-                        <Button variant="outline" size="sm">
-                          <Download className="h-4 w-4 mr-2" />
-                          Download
-                        </Button>
-                      </div>
-                    </div>
-                    
-                    {selectedRecord === record.id && (
-                      <div className="mt-4 p-4 bg-muted/50 rounded-lg">
-                        <h5 className="font-medium mb-2">Notes:</h5>
-                        <p className="text-sm mb-4">{record.notes}</p>
-                        
-                        {record.vitals && (
-                          <div className="mb-4">
-                            <h5 className="font-medium mb-2">Vital Signs:</h5>
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                              <div>BP: {record.vitals.bloodPressure}</div>
-                              <div>HR: {record.vitals.heartRate}</div>
-                              <div>Temp: {record.vitals.temperature}</div>
-                              <div>Weight: {record.vitals.weight}</div>
-                            </div>
+
+                        {isExpanded && (
+                          <div className="mt-4 space-y-4 border-t border-border pt-4">
+                            {record.consultation_notes && (
+                              <div>
+                                <h5 className="font-medium mb-1">Clinical notes</h5>
+                                <p className="text-sm whitespace-pre-wrap">{record.consultation_notes}</p>
+                              </div>
+                            )}
+                            {record.treatment_plan && (
+                              <div>
+                                <h5 className="font-medium mb-1">Treatment plan</h5>
+                                <p className="text-sm whitespace-pre-wrap">{record.treatment_plan}</p>
+                              </div>
+                            )}
+                            {vitals && vitals.length > 0 && (
+                              <div>
+                                <h5 className="font-medium mb-1">Vital signs</h5>
+                                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                                  {vitals.map(([name, value]) => (
+                                    <div key={name} className="flex gap-2">
+                                      <dt className="font-medium">{name.replace(/_/g, " ")}:</dt>
+                                      <dd>{typeof value === "string" || typeof value === "number" ? value : JSON.stringify(value)}</dd>
+                                    </div>
+                                  ))}
+                                </dl>
+                              </div>
+                            )}
+                            {!record.consultation_notes && !record.treatment_plan && (!vitals || vitals.length === 0) && (
+                              <p className="text-sm text-muted-foreground">No additional details were added to this record.</p>
+                            )}
                           </div>
                         )}
-                        
-                        {record.labResults && (
-                          <div className="mb-4">
-                            <h5 className="font-medium mb-2">Lab Results:</h5>
-                            <div className="space-y-2">
-                              {record.labResults.map((lab, index) => (
-                                <div key={index} className="flex justify-between items-center text-sm">
-                                  <span>{lab.test}</span>
-                                  <span>{lab.value}</span>
-                                  <Badge variant={lab.status === 'normal' ? 'default' : 'destructive'}>
-                                    {lab.status}
-                                  </Badge>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        
-                        {record.prescriptions && (
-                          <div>
-                            <h5 className="font-medium mb-2">Prescriptions:</h5>
-                            <div className="space-y-2">
-                              {record.prescriptions.map((prescription, index) => (
-                                <div key={index} className="text-sm">
-                                  <strong>{prescription.medication}</strong> - {prescription.dosage}, {prescription.frequency} for {prescription.duration}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
@@ -185,115 +204,80 @@ const MedicalRecords = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Pill className="h-5 w-5" />
-                Current Prescriptions
+                <Pill className="h-5 w-5" aria-hidden="true" />
+                Prescriptions
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {currentPrescriptions.map((prescription, index) => (
-                  <div key={index} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border border-border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-green-100 dark:bg-green-500/15 rounded-lg">
-                        <Pill className="h-4 w-4 text-green-600 dark:text-green-400" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold">{prescription.medication}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {prescription.dosage} - {prescription.frequency}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Prescribed by {prescription.prescribedBy} on {new Date(prescription.startDate).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
-                    <Badge variant={prescription.status === 'Active' ? 'default' : 'secondary'}>
-                      {prescription.status}
-                    </Badge>
-                  </div>
-                ))}
-              </div>
+              {loading ? (
+                <p className="text-sm text-muted-foreground">Loading your prescriptions…</p>
+              ) : prescriptions.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No prescriptions are available in this portal yet. Ask your practice if you expected one.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {prescriptions.map((prescription) => {
+                    const provider = providersById.get(prescription.provider_id);
+                    return (
+                      <article key={prescription.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border border-border rounded-lg">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="p-2 bg-green-100 dark:bg-green-500/15 rounded-lg shrink-0">
+                            <Pill className="h-4 w-4 text-green-700 dark:text-green-300" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0">
+                            <h4 className="font-semibold truncate">{prescription.medication_name}</h4>
+                            <p className="text-sm text-muted-foreground">
+                              {prescription.dosage} · {prescription.frequency} · {prescription.duration}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {provider ? `Prescribed by ${doctorName(provider.display_name)} on ${formatDate(prescription.created_at, provider.timezone)}` : "Prescription date or provider details unavailable"}
+                            </p>
+                            {prescription.instructions && (
+                              <p className="text-sm text-muted-foreground mt-1">{prescription.instructions}</p>
+                            )}
+                          </div>
+                        </div>
+                        <Badge variant={prescription.status === "active" ? "default" : "secondary"}>
+                          {prescription.status}
+                        </Badge>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="summary" className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Activity className="h-5 w-5" />
-                  Health Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <h4 className="font-medium mb-2">Blood Type</h4>
-                  <Badge variant="outline" className="text-lg">{bloodType}</Badge>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-2">Known Allergies</h4>
-                  <div className="flex gap-2">
-                    {allergies.map((allergy, index) => (
-                      <Badge key={index} variant="destructive">{allergy}</Badge>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Emergency Contact</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <p><strong>Name:</strong> Jane Doe</p>
-                  <p><strong>Relationship:</strong> Spouse</p>
-                  <p><strong>Phone:</strong> +27 82 123 4567</p>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="h-5 w-5" aria-hidden="true" />
+                Health Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Allergy information is not available in the portal yet. Ask your practice about your allergies and other health summary details.
+              </p>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="documents" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <FileText className="h-5 w-5" aria-hidden="true" />
                 Medical Documents
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {[
-                  { name: "Insurance Card", type: "PDF", date: "2024-01-01" },
-                  { name: "Medical Aid Certificate", type: "PDF", date: "2023-12-15" },
-                  { name: "Vaccination Record", type: "PDF", date: "2023-08-20" },
-                  { name: "MRI Scan Results", type: "PDF", date: "2023-06-10" }
-                ].map((doc, index) => (
-                  <div key={index} className="flex flex-wrap items-center justify-between gap-3 p-3 border border-border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <FileText className="h-5 w-5 text-muted-foreground" />
-                      <div>
-                        <p className="font-medium">{doc.name}</p>
-                        <p className="text-sm text-muted-foreground">{doc.type} • {doc.date}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm">
-                        <Eye className="h-4 w-4 mr-2" />
-                        View
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        <Download className="h-4 w-4 mr-2" />
-                        Download
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <p className="text-sm text-muted-foreground">
+                Documents are not available in the portal yet. Ask your practice for copies of your medical documents.
+              </p>
             </CardContent>
           </Card>
         </TabsContent>

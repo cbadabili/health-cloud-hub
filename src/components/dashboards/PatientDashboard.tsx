@@ -1,87 +1,167 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
-import {
-  Calendar,
-  FileText,
-  Pill,
-  Video,
-  DollarSign,
-  Heart,
-  Clock,
-  User,
-  Home,
-  LogOut
-} from "lucide-react";
+import { Calendar, Clock, FileText, Pill, DollarSign, User, Home, LogOut, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppointmentBooking from "@/components/patient/AppointmentBooking";
 import MedicalRecords from "@/components/patient/MedicalRecords";
 import PaymentHistory from "@/components/patient/PaymentHistory";
 import TelehealthAccess from "@/components/patient/TelehealthAccess";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+import { formatDate, formatTime } from "@/lib/locale";
+import { doctorName, myPortalPatientIds } from "@/lib/booking";
+
+type BookableProvider = Database["public"]["Functions"]["list_bookable_providers"]["Returns"][number];
+type PortalProvider = Database["public"]["Functions"]["my_portal_provider_details"]["Returns"][number];
+type ProviderDetails = Pick<BookableProvider, "provider_id" | "display_name" | "practice_name" | "timezone">;
+type UpcomingAppointment = Pick<
+  Database["public"]["Tables"]["appointments"]["Row"],
+  "id" | "provider_id" | "appointment_date" | "appointment_type" | "reason_for_visit"
+>;
 
 const PatientDashboard = () => {
   const { user, signOut } = useAuth();
-  const displayName = user?.user_metadata?.first_name || user?.email?.split('@')[0] || "there";
+  const displayName = user?.user_metadata?.first_name || user?.email?.split("@")[0] || "there";
   const [activeTab, setActiveTab] = useState("overview");
+  const [appointments, setAppointments] = useState<UpcomingAppointment[]>([]);
+  const [providers, setProviders] = useState<ProviderDetails[]>([]);
+  const [activePrescriptionCount, setActivePrescriptionCount] = useState<number | null>(null);
+  const [unpaidInvoiceCount, setUnpaidInvoiceCount] = useState<number | null>(null);
+  const [loadingOverview, setLoadingOverview] = useState(true);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
 
-  const healthStats = [
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadOverview = async () => {
+      if (activeTab !== "overview") return;
+      setLoadingOverview(true);
+      setOverviewError(null);
+
+      if (!user) {
+        setAppointments([]);
+        setProviders([]);
+        setActivePrescriptionCount(0);
+        setUnpaidInvoiceCount(0);
+        setLoadingOverview(false);
+        return;
+      }
+
+      const patientIds = await myPortalPatientIds(user.id);
+      if (cancelled) return;
+      if (patientIds.length === 0) {
+        setAppointments([]);
+        setProviders([]);
+        setActivePrescriptionCount(0);
+        setUnpaidInvoiceCount(0);
+        setLoadingOverview(false);
+        return;
+      }
+
+      const [providerResult, portalProviderResult, appointmentResult, prescriptionResult, invoiceResult] = await Promise.all([
+        supabase.rpc("list_bookable_providers"),
+        supabase.rpc("my_portal_provider_details"),
+        supabase
+          .from("appointments")
+          .select("id, provider_id, appointment_date, appointment_type, reason_for_visit")
+          .in("patient_id", patientIds)
+          .eq("status", "scheduled")
+          .gte("appointment_date", new Date().toISOString())
+          .order("appointment_date", { ascending: true }),
+        supabase
+          .from("prescriptions")
+          .select("id", { count: "exact", head: true })
+          .in("patient_id", patientIds)
+          .eq("status", "active"),
+        supabase
+          .from("invoices")
+          .select("id", { count: "exact", head: true })
+          .in("patient_id", patientIds)
+          .in("status", ["pending", "overdue"]),
+      ]);
+
+      if (cancelled) return;
+      const failed = providerResult.error || portalProviderResult.error || appointmentResult.error || prescriptionResult.error || invoiceResult.error;
+      if (failed) {
+        setOverviewError("Could not load your overview. Please refresh and try again.");
+        setAppointments([]);
+        setProviders([]);
+        setActivePrescriptionCount(null);
+        setUnpaidInvoiceCount(null);
+      } else {
+        const providerDetails = new Map<string, ProviderDetails>();
+        for (const provider of portalProviderResult.data ?? []) providerDetails.set(provider.provider_id, provider);
+        for (const provider of providerResult.data ?? []) providerDetails.set(provider.provider_id, provider);
+        setProviders([...providerDetails.values()]);
+        setAppointments(appointmentResult.data ?? []);
+        setActivePrescriptionCount(prescriptionResult.count ?? 0);
+        setUnpaidInvoiceCount(invoiceResult.count ?? 0);
+      }
+      setLoadingOverview(false);
+    };
+
+    void loadOverview();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activeTab]);
+
+  const providersById = new Map(providers.map((provider) => [provider.provider_id, provider]));
+  const nextAppointment = appointments[0];
+  const nextProvider = nextAppointment ? providersById.get(nextAppointment.provider_id) : undefined;
+
+  const stats = [
     {
       title: "Next Appointment",
-      value: "Mar 15",
-      subtitle: "Dr. Smith - 2:30 PM",
+      value: loadingOverview ? "…" : nextAppointment && nextProvider
+        ? formatDate(nextAppointment.appointment_date, nextProvider.timezone)
+        : "—",
+      subtitle: overviewError
+        ? "Appointment details are currently unavailable."
+        : loadingOverview
+        ? "Loading your appointments"
+        : nextAppointment && nextProvider
+          ? `${doctorName(nextProvider.display_name)} · ${formatTime(nextAppointment.appointment_date, nextProvider.timezone)}`
+          : nextAppointment
+            ? "Appointment details unavailable. Contact your practice."
+            : "No appointments yet. Book one to plan your next visit.",
       icon: Calendar,
-      color: "text-blue-600 dark:text-blue-400"
+      color: "text-blue-600 dark:text-blue-400",
     },
     {
       title: "Active Prescriptions",
-      value: "3",
-      subtitle: "2 refills needed",
+      value: loadingOverview ? "…" : activePrescriptionCount ?? "—",
+      subtitle: overviewError ? "Prescription count unavailable." : loadingOverview ? "Loading your prescriptions" : activePrescriptionCount === 0
+        ? "No active prescriptions. Ask your practice if you need one."
+        : "Prescriptions currently marked active",
       icon: Pill,
-      color: "text-green-600 dark:text-green-400"
+      color: "text-green-600 dark:text-green-400",
     },
     {
-      title: "Upcoming Payments",
-      value: "R450",
-      subtitle: "Due Mar 20",
+      title: "Unpaid Invoices",
+      value: loadingOverview ? "…" : unpaidInvoiceCount ?? "—",
+      subtitle: overviewError ? "Invoice count unavailable." : loadingOverview ? "Loading your invoices" : unpaidInvoiceCount === 0
+        ? "No unpaid invoices. You are up to date."
+        : "Pending or overdue invoices",
       icon: DollarSign,
-      color: "text-orange-600 dark:text-orange-400"
+      color: "text-orange-600 dark:text-orange-400",
     },
-    {
-      title: "Health Score",
-      value: "Good",
-      subtitle: "Last updated today",
-      icon: Heart,
-      color: "text-red-600 dark:text-red-400"
-    }
-  ];
-
-  const recentActivity = [
-    { type: "appointment", description: "Consultation with Dr. Smith", date: "2 days ago" },
-    { type: "prescription", description: "Blood pressure medication refilled", date: "5 days ago" },
-    { type: "payment", description: "Payment of R350 processed", date: "1 week ago" },
-    { type: "lab", description: "Blood test results available", date: "2 weeks ago" }
-  ];
-
-  const upcomingAppointments = [
-    { date: "Mar 15", time: "2:30 PM", doctor: "Dr. Smith", type: "Follow-up" },
-    { date: "Mar 22", time: "10:00 AM", doctor: "Dr. Johnson", type: "Telehealth" },
-    { date: "Apr 5", time: "9:15 AM", doctor: "Dr. Chen", type: "Check-up" }
   ];
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="bg-card border-b border-border">
         <div className="px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <Link 
-              to="/" 
+            <Link
+              to="/"
               className="p-2 bg-gradient-primary rounded-lg hover:opacity-80 transition-opacity shrink-0"
               aria-label="Go to home page"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             >
               <User className="h-6 w-6 text-primary-foreground" />
             </Link>
@@ -92,7 +172,7 @@ const PatientDashboard = () => {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button variant="outline" size="sm" onClick={() => setActiveTab("telehealth")} aria-label="Telehealth">
-              <Video className="h-4 w-4 sm:mr-2" />
+              <Video className="h-4 w-4 sm:mr-2" aria-hidden="true" />
               <span className="hidden sm:inline">Telehealth</span>
             </Button>
             <ThemeToggle />
@@ -121,15 +201,13 @@ const PatientDashboard = () => {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
-            {/* Health Stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-              {healthStats.map((stat, index) => (
-                <Card key={index}>
+            {overviewError && <p role="alert" className="text-sm text-destructive">{overviewError}</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+              {stats.map((stat) => (
+                <Card key={stat.title}>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
-                      {stat.title}
-                    </CardTitle>
-                    <stat.icon className={`h-4 w-4 ${stat.color}`} />
+                    <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
+                    <stat.icon className={`h-4 w-4 ${stat.color}`} aria-hidden="true" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold text-foreground">{stat.value}</div>
@@ -140,129 +218,93 @@ const PatientDashboard = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Upcoming Appointments */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Clock className="h-5 w-5" />
+                    <Clock className="h-5 w-5" aria-hidden="true" />
                     Upcoming Appointments
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    {upcomingAppointments.map((appointment, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border border-border rounded-lg">
-                        <div>
-                          <p className="font-medium text-foreground">{appointment.doctor}</p>
-                          <p className="text-sm text-muted-foreground">{appointment.type}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-medium text-foreground">{appointment.date}</p>
-                          <p className="text-sm text-muted-foreground">{appointment.time}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <Button 
-                    className="w-full mt-4" 
+                  {loadingOverview ? (
+                    <p className="text-sm text-muted-foreground">Loading your appointments…</p>
+                  ) : overviewError ? (
+                    <p className="text-sm text-muted-foreground">Appointment details are currently unavailable.</p>
+                  ) : appointments.length > 0 ? (
+                    <div className="space-y-3">
+                      {appointments.slice(0, 3).map((appointment) => {
+                        const provider = providersById.get(appointment.provider_id);
+                        return (
+                          <div key={appointment.id} className="flex items-center justify-between gap-3 p-3 border border-border rounded-lg">
+                            <div className="min-w-0">
+                              <p className="font-medium text-foreground truncate">
+                                {provider ? doctorName(provider.display_name) : "Your practice"}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                {provider ? provider.practice_name : "Contact your practice for appointment details"}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              {provider ? (
+                                <>
+                                  <p className="text-sm font-medium text-foreground">
+                                    {formatDate(appointment.appointment_date, provider.timezone)}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {formatTime(appointment.appointment_date, provider.timezone)}
+                                  </p>
+                                </>
+                              ) : <p className="text-sm text-muted-foreground">Time unavailable</p>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No appointments yet. Book one to see your next visit here.
+                    </p>
+                  )}
+                  <Button
+                    className="w-full mt-4"
                     variant="outline"
                     onClick={() => setActiveTab("appointments")}
                   >
-                    Book New Appointment
+                    Book an appointment
                   </Button>
                 </CardContent>
               </Card>
 
-              {/* Quick Actions */}
               <Card>
-                <CardHeader>
-                  <CardTitle>Quick Actions</CardTitle>
-                </CardHeader>
+                <CardHeader><CardTitle>Quick Actions</CardTitle></CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 gap-4">
-                    <Button 
-                      className="h-20 flex flex-col gap-2" 
-                      variant="outline"
-                      onClick={() => setActiveTab("appointments")}
-                    >
-                      <Calendar className="h-6 w-6" />
+                    <Button className="h-20 flex flex-col gap-2" variant="outline" onClick={() => setActiveTab("appointments")}>
+                      <Calendar className="h-6 w-6" aria-hidden="true" />
                       Book Appointment
                     </Button>
-                    <Button 
-                      className="h-20 flex flex-col gap-2" 
-                      variant="outline"
-                      onClick={() => setActiveTab("records")}
-                    >
-                      <FileText className="h-6 w-6" />
+                    <Button className="h-20 flex flex-col gap-2" variant="outline" onClick={() => setActiveTab("records")}>
+                      <FileText className="h-6 w-6" aria-hidden="true" />
                       View Records
                     </Button>
-                    <Button 
-                      className="h-20 flex flex-col gap-2" 
-                      variant="outline"
-                      onClick={() => setActiveTab("records")}
-                    >
-                      <Pill className="h-6 w-6" />
+                    <Button className="h-20 flex flex-col gap-2" variant="outline" onClick={() => setActiveTab("records")}>
+                      <Pill className="h-6 w-6" aria-hidden="true" />
                       Prescriptions
                     </Button>
-                    <Button 
-                      className="h-20 flex flex-col gap-2" 
-                      variant="outline"
-                      onClick={() => setActiveTab("payments")}
-                    >
-                      <DollarSign className="h-6 w-6" />
+                    <Button className="h-20 flex flex-col gap-2" variant="outline" onClick={() => setActiveTab("payments")}>
+                      <DollarSign className="h-6 w-6" aria-hidden="true" />
                       Pay Bills
                     </Button>
                   </div>
                 </CardContent>
               </Card>
             </div>
-
-            {/* Recent Activity */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {recentActivity.map((activity, index) => (
-                    <div key={index} className="flex items-start gap-4 p-3 border border-border rounded-lg">
-                      <div className={`p-2 rounded-full ${
-                        activity.type === 'appointment' ? 'bg-blue-100 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400' :
-                        activity.type === 'prescription' ? 'bg-green-100 dark:bg-green-500/15 text-green-600 dark:text-green-400' :
-                        activity.type === 'payment' ? 'bg-orange-100 dark:bg-orange-500/15 text-orange-600 dark:text-orange-400' :
-                        'bg-purple-100 dark:bg-purple-500/15 text-purple-600 dark:text-purple-400'
-                      }`}>
-                        {activity.type === 'appointment' && <Calendar className="h-4 w-4" />}
-                        {activity.type === 'prescription' && <Pill className="h-4 w-4" />}
-                        {activity.type === 'payment' && <DollarSign className="h-4 w-4" />}
-                        {activity.type === 'lab' && <FileText className="h-4 w-4" />}
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-foreground">{activity.description}</p>
-                        <p className="text-sm text-muted-foreground">{activity.date}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
           </TabsContent>
 
-          <TabsContent value="appointments">
-            <AppointmentBooking />
-          </TabsContent>
-
-          <TabsContent value="records">
-            <MedicalRecords />
-          </TabsContent>
-
-          <TabsContent value="payments">
-            <PaymentHistory />
-          </TabsContent>
-
-          <TabsContent value="telehealth">
-            <TelehealthAccess />
-          </TabsContent>
+          <TabsContent value="appointments"><AppointmentBooking /></TabsContent>
+          <TabsContent value="records"><MedicalRecords /></TabsContent>
+          <TabsContent value="payments"><PaymentHistory /></TabsContent>
+          <TabsContent value="telehealth"><TelehealthAccess /></TabsContent>
         </Tabs>
       </div>
     </div>

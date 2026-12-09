@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Pill, Plus, Search, Edit, Eye, Printer } from "lucide-react";
+import { Pill, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { usePractice } from "@/hooks/usePractice";
@@ -30,27 +29,35 @@ interface Prescription {
 }
 
 const PrescriptionManager = () => {
-  const { current } = usePractice();
+  const { current, hasRole } = usePractice();
   const providerId = current?.provider_id ?? null;
-  const tz = current?.timezone ?? "Africa/Gaborone";
+  const isNurseReadOnly = !providerId && hasRole("nurse");
+  const tz = current?.timezone;
   const { toast } = useToast();
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    if (providerId) {
+    if (providerId || isNurseReadOnly) {
       fetchPrescriptions();
+    } else {
+      setLoading(false);
     }
-  }, [providerId]);
+  }, [providerId, current?.practice_id, isNurseReadOnly]);
 
   const fetchPrescriptions = async () => {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('prescriptions')
         .select('*')
-        .eq('provider_id', providerId ?? '')
         .order('created_at', { ascending: false });
+
+      if (providerId) query = query.eq('provider_id', providerId);
+      else if (isNurseReadOnly && current?.practice_id) query = query.eq('practice_id', current.practice_id);
+      else return;
+
+      const { data, error } = await query;
 
       if (error) throw error;
 
@@ -76,32 +83,6 @@ const PrescriptionManager = () => {
       });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const updatePrescriptionStatus = async (id: string, status: string) => {
-    try {
-      const { error } = await supabase
-        .from('prescriptions')
-        .update({ status })
-        .eq('id', id);
-
-      if (error) throw error;
-
-      setPrescriptions(prev => 
-        prev.map(presc => presc.id === id ? { ...presc, status } : presc)
-      );
-
-      toast({
-        title: "Prescription updated",
-        description: `Status changed to ${status}`
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error updating prescription",
-        description: errorMessage(error)
-      });
     }
   };
 
@@ -171,6 +152,10 @@ const PrescriptionManager = () => {
         </Card>
       </div>
 
+      {isNurseReadOnly && (
+        <p className="text-sm text-muted-foreground">Read-only prescriptions for your practice. Contact a clinician to make changes.</p>
+      )}
+
       <Tabs defaultValue="active" className="space-y-4">
         <TabsList>
           <TabsTrigger value="active">Active</TabsTrigger>
@@ -188,10 +173,6 @@ const PrescriptionManager = () => {
               className="pl-10"
             />
           </div>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            New Prescription
-          </Button>
         </div>
 
         <TabsContent value="active">
@@ -229,17 +210,6 @@ const PrescriptionManager = () => {
                             )}
                           </div>
                         </div>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button size="sm" variant="outline">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button size="sm" variant="outline">
-                            <Printer className="h-4 w-4" />
-                          </Button>
-                        </div>
                       </div>
                     </div>
                   ))}
@@ -268,19 +238,11 @@ const PrescriptionManager = () => {
                       </div>
                       <p className="text-sm text-muted-foreground">
                         {prescription.profiles?.first_name} {prescription.profiles?.last_name} • 
-                        {formatDate(prescription.created_at, tz)}
+                        {tz ? formatDate(prescription.created_at, tz) : "Date unavailable"}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {prescription.dosage} • {prescription.frequency}
                       </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button size="sm" variant="outline">
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button size="sm" variant="outline">
-                        <Printer className="h-4 w-4" />
-                      </Button>
                     </div>
                   </div>
                 ))}
@@ -299,18 +261,17 @@ const PrescriptionManager = () => {
             </CardHeader>
             <CardContent>
               <div className="border rounded-lg overflow-x-auto">
-                <div className="grid grid-cols-6 gap-4 p-4 min-w-[52rem] bg-muted font-medium text-sm">
+                <div className="grid grid-cols-5 gap-4 p-4 min-w-[44rem] bg-muted font-medium text-sm">
                   <div>Date</div>
                   <div>Patient</div>
                   <div>Medication</div>
                   <div>Dosage & Frequency</div>
                   <div>Status</div>
-                  <div>Actions</div>
                 </div>
                 {filteredPrescriptions.map((prescription) => (
-                  <div key={prescription.id} className="grid grid-cols-6 gap-4 p-4 min-w-[52rem] border-t hover:bg-muted/50">
+                  <div key={prescription.id} className="grid grid-cols-5 gap-4 p-4 min-w-[44rem] border-t hover:bg-muted/50">
                     <div className="text-sm">
-                      {formatDate(prescription.created_at, tz)}
+                      {tz ? formatDate(prescription.created_at, tz) : "Date unavailable"}
                     </div>
                     <div>
                       <div className="font-medium">
@@ -326,17 +287,6 @@ const PrescriptionManager = () => {
                       <div className="text-muted-foreground">{prescription.frequency}</div>
                     </div>
                     <div>{getStatusBadge(prescription.status)}</div>
-                    <div className="flex gap-1">
-                      <Button size="sm" variant="outline">
-                        <Eye className="h-4 w-4" />
-                      </Button>
-                      <Button size="sm" variant="outline">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button size="sm" variant="outline">
-                        <Printer className="h-4 w-4" />
-                      </Button>
-                    </div>
                   </div>
                 ))}
               </div>

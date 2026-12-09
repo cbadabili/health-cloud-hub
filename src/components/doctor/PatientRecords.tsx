@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Search, Plus, Edit, Eye, Calendar, Pill, User } from "lucide-react";
+import { FileText, Search, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
@@ -50,9 +49,10 @@ interface Patient {
 }
 
 const PatientRecords = () => {
-  const { current } = usePractice();
+  const { current, hasRole } = usePractice();
   const providerId = current?.provider_id ?? null;
-  const tz = current?.timezone ?? "Africa/Gaborone";
+  const isNurseReadOnly = !providerId && hasRole("nurse");
+  const tz = current?.timezone;
   const { toast } = useToast();
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[]>([]);
   const [myPatients, setMyPatients] = useState<Patient[]>([]);
@@ -60,19 +60,26 @@ const PatientRecords = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    if (providerId) {
+    if (providerId || isNurseReadOnly) {
       fetchMedicalRecords();
       fetchMyPatients();
+    } else {
+      setLoading(false);
     }
-  }, [providerId]);
+  }, [providerId, current?.practice_id, isNurseReadOnly]);
 
   const fetchMedicalRecords = async () => {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('medical_records')
         .select('*')
-        .eq('provider_id', providerId ?? '')
         .order('created_at', { ascending: false });
+
+      if (providerId) query = query.eq('provider_id', providerId);
+      else if (isNurseReadOnly && current?.practice_id) query = query.eq('practice_id', current.practice_id);
+      else return;
+
+      const { data, error } = await query;
 
       if (error) throw error;
 
@@ -102,14 +109,22 @@ const PatientRecords = () => {
   const fetchMyPatients = async () => {
     try {
       // Get unique patients from appointments
-      const { data: appointments, error } = await supabase
-        .from('appointments')
-        .select('patient_id')
-        .eq('provider_id', providerId ?? '');
-
-      if (error) throw error;
-
-      const uniquePatientIds = [...new Set(appointments?.map(apt => apt.patient_id) || [])];
+      let uniquePatientIds: string[] = [];
+      if (providerId) {
+        const { data: appointments, error } = await supabase
+          .from('appointments')
+          .select('patient_id')
+          .eq('provider_id', providerId);
+        if (error) throw error;
+        uniquePatientIds = [...new Set(appointments?.map(apt => apt.patient_id) || [])];
+      } else if (isNurseReadOnly && current?.practice_id) {
+        const { data: records, error } = await supabase
+          .from('medical_records')
+          .select('patient_id')
+          .eq('practice_id', current.practice_id);
+        if (error) throw error;
+        uniquePatientIds = [...new Set(records?.map(record => record.patient_id) || [])];
+      }
 
       if (uniquePatientIds.length > 0) {
         const patientsData = await fetchPatientContacts(uniquePatientIds);
@@ -121,6 +136,8 @@ const PatientRecords = () => {
         }));
         
         setMyPatients(patientsWithProfiles);
+      } else {
+        setMyPatients([]);
       }
     } catch (error) {
       toast({
@@ -201,10 +218,14 @@ const PatientRecords = () => {
         </Card>
       </div>
 
+      {isNurseReadOnly && (
+        <p className="text-sm text-muted-foreground">Read-only clinical notes for your practice. Contact a clinician to make changes.</p>
+      )}
+
       <Tabs defaultValue="records" className="space-y-4">
         <TabsList>
           <TabsTrigger value="records">Medical Records</TabsTrigger>
-          <TabsTrigger value="patients">My Patients</TabsTrigger>
+          <TabsTrigger value="patients">{isNurseReadOnly ? "Patients" : "My Patients"}</TabsTrigger>
         </TabsList>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4">
@@ -217,10 +238,6 @@ const PatientRecords = () => {
               className="pl-10"
             />
           </div>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            New Record
-          </Button>
         </div>
 
         <TabsContent value="records">
@@ -247,7 +264,7 @@ const PatientRecords = () => {
                               {record.profiles?.first_name} {record.profiles?.last_name}
                             </h4>
                             <Badge variant="outline">
-                              {formatDate(record.created_at, tz)}
+                              {tz ? formatDate(record.created_at, tz) : "Date unavailable"}
                             </Badge>
                           </div>
                           
@@ -284,14 +301,6 @@ const PatientRecords = () => {
                           )}
                         </div>
                         
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline">
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                          <Button size="sm" variant="outline">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </div>
                       </div>
                     </div>
                   ))}
@@ -306,7 +315,7 @@ const PatientRecords = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                My Patients ({filteredPatients.length})
+                {isNurseReadOnly ? "Patients" : "My Patients"} ({filteredPatients.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -352,17 +361,6 @@ const PatientRecords = () => {
                         )}
                       </div>
                       
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          <Calendar className="h-4 w-4" />
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          <Pill className="h-4 w-4" />
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          <FileText className="h-4 w-4" />
-                        </Button>
-                      </div>
                     </div>
                   </div>
                 ))}
