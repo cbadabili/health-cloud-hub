@@ -1,6 +1,6 @@
 # Increment 1 leftovers (Task A)
 
-**Owner:** Codex (step 2) <!-- then: Claude (review) → founder (merge) -->
+**Owner:** Claude (review)
 **Branch:** `codex/increment-1-leftovers` from `main` at `f63181e`
 **Planned:** 2026-12-08 08:07 +0000 by Claude, at the founder's request: "handoff to Codex" / "use codex cli"
 
@@ -123,26 +123,26 @@ The database tests need a local Postgres 15+ superuser: set `PGHOST`, `PGPORT`,
 
 ---
 
-**Codex acknowledgement:** _(one line with real time, then start.)_
+**Codex acknowledgement:** 2026-12-09 15:22 UTC / 17:22 SAST — began steps 1–6 on `codex/increment-1-leftovers`.
 
 ## Hand-back (Codex)
 
-- Files changed (and new migrations, in order):
-- Checks run (exact commands):
-- Results:
-- Where the evidence is:
-- Unresolved risks, leads and decisions needed:
-- Exact next action and who:
+- Files changed (and new migrations, in order): PatientDashboard and MedicalRecords; SuperAdminDashboard and the Coming Soon admin modules; nurse notes and prescription views; Footer, Header, Supabase client, App and PaymentHistory; related Supabase types. Migration: `supabase/migrations/20261208090000-platform-stats.sql`.
+- Checks run: `npm run lint` (pass: 0 errors, 14 warnings); `npm run build` (pass); `git diff --check` (pass); `git grep -n -E 'Health Score|Dr\. Smith|Due Mar 20|2 refills|2,847|R284,750|1,247|15\.8%|Penicillin|Shellfish|href="#"|123 4567|Profile' -- src/components/dashboards/PatientDashboard.tsx src/components/dashboards/SuperAdminDashboard.tsx src/components/patient/MedicalRecords.tsx src/components/Footer.tsx src/components/Header.tsx` (no matches; expected exit 1). `npm test` (blocked: `vitest` is not installed); `npx tsc -p tsconfig.app.json --noEmit` (blocked by Node `EPERM` resolving the user-profile path); `scripts/test-db.sh` (blocked: local PostgreSQL accepts connections, but no `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD` are configured and `dropdb` waited for a password). Browser screenshots and authenticated runtime checks were blocked because the app has no Supabase environment and the browser bridge was unavailable. `git add` (blocked: Git could not create `.git/index.lock`; `git status --short --branch` confirmed no files were staged).
+- Results: Source changes are implemented, but not committed because this workspace exposes `.git` as read-only. The production build succeeds and lint has 0 errors. Database tests, Vitest, type-checking, requested screenshots and commits remain outstanding.
+- Where the evidence is: source files above; aggregate and portal-provider scoping checks in `supabase/tests/07_platform_stats.test.sql`. No screenshot artifacts were captured.
+- Unresolved risks, leads and decisions needed: The new migration and its tests have not run. Confirm the proposed super-admin aggregates (practices by country, active staff memberships, pending and approved doctor verifications). Footer phone remains removed; email only until a real number is supplied. Complete the runtime and screenshot checks before review. Git commit is blocked by the current read-only `.git` permission.
+- Exact next action and who: Founder restores write access for `.git` or commits the working tree in a writable checkout, supplies/configures local test prerequisites, runs the remaining checks and captures the required screenshots, then pushes this branch and opens the draft PR. Claude reviews the branch.
 
 | Step | Result (PASS / FAIL / BLOCKED) | Evidence |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
-| 7 | | |
+| 1 | BLOCKED | Data-backed overview implemented; targeted search and production build pass. Zero-row rendering was not browser-verified because the app/browser runtime was unavailable. |
+| 2 | BLOCKED | Records and prescriptions query `myPortalPatientIds`; `my_portal_provider_details()` supplies timezone/provider labels. Hardcoded allergies and inactive buttons removed, but the provider-details SQL test and authenticated rendering could not run because local database credentials and app configuration were unavailable. |
+| 3 | BLOCKED | Aggregate-only function, grants and role/data-isolation SQL tests added. `scripts/test-db.sh` could not run without local PostgreSQL credentials. |
+| 4 | BLOCKED | Nurse tabs query by `practice_id`; RLS retains site scope and controls are read-only. No nurse test or screenshot could run without a configured app/browser. |
+| 5 | BLOCKED | Footer/header/client changes and not-configured screen implemented; static placeholder checks and build pass. Browser screenshot/runtime verification unavailable. |
+| 6 | BLOCKED | Lint (0 errors) and build pass. Vitest, `tsc`, database tests and requested screenshots remain blocked by this environment. |
+| 7 | BLOCKED | Push and PR intentionally deferred to the founder as requested; local commit could not be created because `.git/index.lock` is not writable here. |
 
 ## Review (Claude)
 

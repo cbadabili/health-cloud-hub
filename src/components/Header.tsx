@@ -8,7 +8,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -63,11 +62,6 @@ const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem>
-                    <User className="h-4 w-4 mr-2" />
-                    Profile
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={signOut}>
                     <LogOut className="h-4 w-4 mr-2" />
                     Sign Out
@@ -92,6 +86,8 @@ const Header = () => {
             size="icon"
             className="md:hidden"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isMenuOpen}
           >
             {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
@@ -117,10 +113,7 @@ const Header = () => {
                 <ThemeToggle showLabel />
                 {user ? (
                   <>
-                    <Button variant="ghost" className="justify-start">
-                      <User className="h-4 w-4 mr-2" />
-                      {user.email}
-                    </Button>
+                    <p className="px-3 py-2 text-sm text-muted-foreground">{user.email}</p>
                     <Button variant="ghost" onClick={signOut} className="justify-start">
                       <LogOut className="h-4 w-4 mr-2" />
                       Sign Out

@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CreditCard, Download, Receipt, DollarSign, Calendar, AlertCircle } from "lucide-react";
+import { Receipt, DollarSign, Calendar, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { useAuth } from "@/hooks/useAuth";
@@ -114,6 +113,9 @@ const PaymentHistory = () => {
 
   return (
     <div className="space-y-6">
+      <p role="status" className="text-sm text-muted-foreground">
+        Online payment processing and invoice downloads are not available in the portal yet. Contact your practice to pay an outstanding balance or request an invoice copy.
+      </p>
       {/* Payment Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <Card>
@@ -196,7 +198,7 @@ const PaymentHistory = () => {
                             )}
                           </p>
                           <p><strong>Amount:</strong> {formatMoney(invoice.amount, invoice.currency ?? "BWP")}</p>
-                          <p><strong>Date:</strong> {formatDate(invoice.created_at, invoice.provider?.timezone ?? "Africa/Gaborone")}</p>
+                          <p><strong>Date:</strong> {invoice.provider ? formatDate(invoice.created_at, invoice.provider.timezone) : "Date unavailable"}</p>
                           {invoice.due_date && (
                             <p><strong>Due:</strong> {formatCalendarDate(invoice.due_date.slice(0, 10))}</p>
                           )}
@@ -207,17 +209,6 @@ const PaymentHistory = () => {
                             <p><strong>Description:</strong> {invoice.description}</p>
                           )}
                         </div>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          <Download className="h-4 w-4" />
-                        </Button>
-                        {invoice.status === 'pending' && (
-                          <Button size="sm" className="bg-primary">
-                            <CreditCard className="h-4 w-4 mr-2" />
-                            Pay Now
-                          </Button>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -256,10 +247,6 @@ const PaymentHistory = () => {
                           </p>
                         )}
                       </div>
-                      <Button size="sm" className="bg-primary">
-                        <CreditCard className="h-4 w-4 mr-2" />
-                        Pay {formatMoney(invoice.amount, invoice.currency ?? "BWP")}
-                      </Button>
                     </div>
                   </div>
                 ))}
@@ -297,12 +284,7 @@ const PaymentHistory = () => {
                           </p>
                         )}
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          <Download className="h-4 w-4" />
-                        </Button>
-                        <Badge className="bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300">Paid</Badge>
-                      </div>
+                      <Badge className="bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300">Paid</Badge>
                     </div>
                   </div>
                 ))}
@@ -341,10 +323,6 @@ const PaymentHistory = () => {
                             </p>
                           )}
                         </div>
-                        <Button size="sm" className="bg-red-600 hover:bg-red-700">
-                          <CreditCard className="h-4 w-4 mr-2" />
-                          Pay Now
-                        </Button>
                       </div>
                     </div>
                   ))}

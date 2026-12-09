@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, User, Video, Search, Plus, Edit, CheckCircle, XCircle } from "lucide-react";
+import { Calendar, Clock, User, Search, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { usePractice } from "@/hooks/usePractice";
@@ -195,10 +195,6 @@ const AppointmentScheduler = () => {
               className="pl-10"
             />
           </div>
-          <Button>
-            <Plus className="h-4 w-4 mr-2" />
-            New Appointment
-          </Button>
         </div>
 
         <TabsContent value="today">
@@ -242,6 +238,7 @@ const AppointmentScheduler = () => {
                               size="sm" 
                               variant="outline"
                               onClick={() => updateAppointmentStatus(appointment.id, 'completed')}
+                              aria-label="Mark appointment as completed"
                             >
                               <CheckCircle className="h-4 w-4" />
                             </Button>
@@ -249,6 +246,7 @@ const AppointmentScheduler = () => {
                               size="sm" 
                               variant="outline"
                               onClick={() => updateAppointmentStatus(appointment.id, 'cancelled')}
+                              aria-label="Cancel appointment"
                             >
                               <XCircle className="h-4 w-4" />
                             </Button>
@@ -303,9 +301,6 @@ const AppointmentScheduler = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         {getStatusBadge(appointment.status)}
-                        <Button size="sm" variant="outline">
-                          <Edit className="h-4 w-4" />
-                        </Button>
                       </div>
                     </div>
                   ))}
@@ -325,16 +320,15 @@ const AppointmentScheduler = () => {
             </CardHeader>
             <CardContent>
               <div className="border rounded-lg overflow-x-auto">
-                <div className="grid grid-cols-6 gap-4 p-4 min-w-[52rem] bg-muted font-medium text-sm">
+                <div className="grid grid-cols-5 gap-4 p-4 min-w-[44rem] bg-muted font-medium text-sm">
                   <div>Date & Time</div>
                   <div>Patient</div>
                   <div>Type</div>
                   <div>Reason</div>
                   <div>Status</div>
-                  <div>Actions</div>
                 </div>
                 {filteredAppointments.map((appointment) => (
-                  <div key={appointment.id} className="grid grid-cols-6 gap-4 p-4 min-w-[52rem] border-t hover:bg-muted/50">
+                  <div key={appointment.id} className="grid grid-cols-5 gap-4 p-4 min-w-[44rem] border-t hover:bg-muted/50">
                     <div className="text-sm">
                       <div>{formatDate(appointment.appointment_date, tz)}</div>
                       <div className="text-muted-foreground">
@@ -355,16 +349,6 @@ const AppointmentScheduler = () => {
                     <div className="text-sm">{appointment.appointment_type}</div>
                     <div className="text-sm">{appointment.reason_for_visit || '-'}</div>
                     <div>{getStatusBadge(appointment.status)}</div>
-                    <div className="flex gap-1">
-                      <Button size="sm" variant="outline">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      {appointment.appointment_type.toLowerCase().includes('telehealth') && (
-                        <Button size="sm" variant="outline">
-                          <Video className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
                   </div>
                 ))}
               </div>

@@ -4,16 +4,18 @@ import type { Database } from './types';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    'Supabase environment variables are missing. Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
-  );
-}
+export const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    storage: sessionStorage,
-    persistSession: true,
-    autoRefreshToken: true,
-  }
-});
+// Keep imports safe so App can show a useful setup screen before mounting any
+// component that would make a Supabase request.
+export const supabase = createClient<Database>(
+  supabaseUrl || "https://not-configured.invalid",
+  supabaseAnonKey || "not-configured",
+  {
+    auth: {
+      storage: sessionStorage,
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+  },
+);
