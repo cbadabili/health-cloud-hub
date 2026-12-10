@@ -20,7 +20,7 @@ type PortalProvider = Database["public"]["Functions"]["my_portal_provider_detail
 type ProviderDetails = Pick<BookableProvider, "provider_id" | "display_name" | "practice_name" | "timezone">;
 type UpcomingAppointment = Pick<
   Database["public"]["Tables"]["appointments"]["Row"],
-  "id" | "provider_id" | "appointment_date" | "appointment_type" | "reason_for_visit"
+  "id" | "provider_id" | "appointment_date" | "appointment_type" | "reason_for_visit" | "status"
 >;
 
 const PatientDashboard = () => {
@@ -67,9 +67,9 @@ const PatientDashboard = () => {
         supabase.rpc("my_portal_provider_details"),
         supabase
           .from("appointments")
-          .select("id, provider_id, appointment_date, appointment_type, reason_for_visit")
+          .select("id, provider_id, appointment_date, appointment_type, reason_for_visit, status")
           .in("patient_id", patientIds)
-          .eq("status", "scheduled")
+          .in("status", ["booked", "checked_in", "in_room"])
           .gte("appointment_date", new Date().toISOString())
           .order("appointment_date", { ascending: true }),
         supabase
@@ -243,6 +243,9 @@ const PatientDashboard = () => {
                               <p className="text-sm text-muted-foreground">
                                 {provider ? provider.practice_name : "Contact your practice for appointment details"}
                               </p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  {appointment.status === "checked_in" ? "Checked in" : appointment.status === "in_room" ? "With your clinician" : "Booked"}
+                                </p>
                             </div>
                             <div className="text-right shrink-0">
                               {provider ? (

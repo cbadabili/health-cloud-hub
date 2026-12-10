@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, FileText, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
+import { Calendar, CalendarDays, FileText, ListChecks, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,6 +11,9 @@ import StaffAdmin from "@/components/practice/admin/StaffAdmin";
 import SitesAdmin from "@/components/practice/admin/SitesAdmin";
 import PracticeSettings from "@/components/practice/admin/PracticeSettings";
 import AuditLog from "@/components/practice/admin/AuditLog";
+import AvailabilityAdmin from "@/components/practice/admin/AvailabilityAdmin";
+import Diary from "@/components/practice/Diary";
+import TodayQueue from "@/components/practice/TodayQueue";
 import AppointmentScheduler from "@/components/doctor/AppointmentScheduler";
 import PatientRecords from "@/components/doctor/PatientRecords";
 import PrescriptionManager from "@/components/doctor/PrescriptionManager";
@@ -18,7 +21,7 @@ import TelehealthSession from "@/components/doctor/TelehealthSession";
 import { useAuth } from "@/hooks/useAuth";
 import { usePractice } from "@/hooks/usePractice";
 import { COUNTRIES } from "@/lib/locale";
-import { ROLE_LABELS } from "@/lib/practice";
+import { FRONT_DESK_ROLES, ROLE_LABELS } from "@/lib/practice";
 
 /** The staff app: one practice at a time, tabs shown by role. */
 const StaffWorkspace = () => {
@@ -27,11 +30,17 @@ const StaffWorkspace = () => {
 
   const tabs = useMemo(() => {
     const t: { id: string; label: string; icon: typeof Users }[] = [{ id: "patients", label: "Patients", icon: Users }];
+    if (hasRole(...FRONT_DESK_ROLES)) {
+      t.push(
+        { id: "diary", label: "Diary", icon: CalendarDays },
+        { id: "today", label: "Today", icon: ListChecks },
+      );
+    }
     // Clinicians use their own records; nurses without a provider can read the
     // practice's clinical records through the existing RLS policies.
     if (current?.provider_id) {
       t.push(
-        { id: "appointments", label: "My diary", icon: Calendar },
+        { id: "appointments", label: "My appointments", icon: Calendar },
         { id: "records", label: "Notes", icon: FileText },
         { id: "prescriptions", label: "Prescriptions", icon: Pill },
         { id: "telehealth", label: "Telehealth", icon: Video },
@@ -46,6 +55,7 @@ const StaffWorkspace = () => {
       t.push(
         { id: "staff", label: "Staff", icon: Users },
         { id: "sites", label: "Sites & rooms", icon: Settings },
+        { id: "availability", label: "Availability", icon: Calendar },
         { id: "settings", label: "Settings", icon: Settings },
         { id: "audit", label: "Audit log", icon: FileText },
       );
@@ -117,6 +127,12 @@ const StaffWorkspace = () => {
             <TabsContent value="patients">
               <PatientRegistry />
             </TabsContent>
+            {hasRole(...FRONT_DESK_ROLES) && (
+              <>
+                <TabsContent value="diary"><Diary /></TabsContent>
+                <TabsContent value="today"><TodayQueue /></TabsContent>
+              </>
+            )}
             {(current.provider_id || current.roles.includes("nurse")) && (
               <>
                 {current.provider_id && (
@@ -145,6 +161,7 @@ const StaffWorkspace = () => {
                 <TabsContent value="sites">
                   <SitesAdmin />
                 </TabsContent>
+                <TabsContent value="availability"><AvailabilityAdmin /></TabsContent>
                 <TabsContent value="settings">
                   <PracticeSettings />
                 </TabsContent>

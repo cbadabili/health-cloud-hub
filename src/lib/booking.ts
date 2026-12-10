@@ -53,6 +53,7 @@ export const isBookingNotSetUp = (error: { code?: string; message?: string } | n
 export const bookingErrorMessage = (error: { message?: string } | null) => {
   const code = error?.message ?? "";
   if (code.includes("SLOT_TAKEN")) return "Sorry, that time has just been taken. Please choose another time.";
+  if (code.includes("OUTSIDE_AVAILABILITY")) return "That time is outside the provider's available hours. Please choose another time.";
   if (code.includes("DOCTOR_NOT_AVAILABLE")) return "This doctor isn't available for online booking right now.";
   if (code.includes("TIME_IN_PAST")) return "Please choose a time in the future.";
   if (code.includes("TOO_FAR_AHEAD")) return "You can book up to a year ahead.";

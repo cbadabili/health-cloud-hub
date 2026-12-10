@@ -1,16 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, User, Search, CheckCircle, XCircle } from "lucide-react";
+import { Calendar, Clock, User, Search, DoorOpen, UserCheck, Ban } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { usePractice } from "@/hooks/usePractice";
 import { formatDate } from "@/lib/locale";
 import { fetchPatientContacts, type PatientContact } from "@/lib/doctorPatients";
+import { practiceErrorMessage } from "@/lib/practice";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Appointment {
   id: string;
@@ -35,14 +39,10 @@ const AppointmentScheduler = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const [cancelTarget, setCancelTarget] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
 
-  useEffect(() => {
-    if (providerId) {
-      fetchAppointments();
-    }
-  }, [providerId]);
-
-  const fetchAppointments = async () => {
+  const fetchAppointments = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('appointments')
@@ -75,37 +75,42 @@ const AppointmentScheduler = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [providerId, toast]);
 
-  const updateAppointmentStatus = async (id: string, status: string) => {
+  useEffect(() => {
+    if (providerId) {
+      void fetchAppointments();
+    }
+  }, [providerId, fetchAppointments]);
+
+  const updateAppointmentStatus = async (id: string, status: string, reason?: string) => {
     try {
-      const { error } = await supabase
-        .from('appointments')
-        .update({ status })
-        .eq('id', id);
+      const { error } = await supabase.rpc("set_appointment_status", {
+        _id: id,
+        _status: status,
+        _reason: reason ?? null,
+      });
 
       if (error) throw error;
-
-      setAppointments(prev => 
-        prev.map(apt => apt.id === id ? { ...apt, status } : apt)
-      );
-
+      await fetchAppointments();
       toast({
         title: "Appointment updated",
-        description: `Status changed to ${status}`
+        description: `Status changed to ${status.replace(/_/g, " ")}`
       });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error updating appointment",
-        description: errorMessage(error)
+        description: practiceErrorMessage(error as { message?: string }, errorMessage(error))
       });
     }
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'scheduled': return <Badge className="bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300">Scheduled</Badge>;
+      case 'booked': return <Badge className="bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-300">Booked</Badge>;
+      case 'checked_in': return <Badge className="bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300">Checked in</Badge>;
+      case 'in_room': return <Badge className="bg-purple-100 dark:bg-purple-500/15 text-purple-800 dark:text-purple-300">In room</Badge>;
       case 'completed': return <Badge className="bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300">Completed</Badge>;
       case 'cancelled': return <Badge className="bg-red-100 dark:bg-red-500/15 text-red-800 dark:text-red-300">Cancelled</Badge>;
       case 'no_show': return <Badge className="bg-gray-100 dark:bg-muted text-gray-800 dark:text-gray-200">No Show</Badge>;
@@ -120,16 +125,13 @@ const AppointmentScheduler = () => {
     apt.reason_for_visit?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const todayAppointments = filteredAppointments.filter(apt => {
-    const today = new Date().toDateString();
-    const aptDate = new Date(apt.appointment_date).toDateString();
-    return aptDate === today;
-  });
+  const localDate = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
+  const todayAppointments = filteredAppointments.filter(apt => localDate(apt.appointment_date) === localDate(new Date().toISOString()));
 
   const upcomingAppointments = filteredAppointments.filter(apt => {
     const today = new Date();
     const aptDate = new Date(apt.appointment_date);
-    return aptDate > today;
+    return aptDate > today && ["booked", "checked_in", "in_room"].includes(apt.status);
   });
 
   if (loading) {
@@ -145,6 +147,7 @@ const AppointmentScheduler = () => {
   }
 
   return (
+    <>
     <div className="space-y-6">
       {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
@@ -163,7 +166,7 @@ const AppointmentScheduler = () => {
         <Card>
           <CardContent className="p-4">
             <div className="text-2xl font-bold">
-              {appointments.filter(apt => apt.status === 'scheduled').length}
+              {appointments.filter(apt => apt.status === 'booked').length}
             </div>
             <p className="text-sm text-muted-foreground">Scheduled</p>
           </CardContent>
@@ -232,25 +235,32 @@ const AppointmentScheduler = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         {getStatusBadge(appointment.status)}
-                        {appointment.status === 'scheduled' && (
+                        {appointment.status === 'booked' && (
                           <div className="flex gap-1">
                             <Button 
                               size="sm" 
                               variant="outline"
-                              onClick={() => updateAppointmentStatus(appointment.id, 'completed')}
-                              aria-label="Mark appointment as completed"
+                              onClick={() => updateAppointmentStatus(appointment.id, 'checked_in')}
+                              aria-label="Check in appointment"
                             >
-                              <CheckCircle className="h-4 w-4" />
+                              <UserCheck className="h-4 w-4" />
                             </Button>
-                            <Button 
+                            <Button
                               size="sm" 
                               variant="outline"
-                              onClick={() => updateAppointmentStatus(appointment.id, 'cancelled')}
-                              aria-label="Cancel appointment"
+                              onClick={() => updateAppointmentStatus(appointment.id, 'no_show')}
+                              aria-label="Mark appointment no-show"
                             >
-                              <XCircle className="h-4 w-4" />
+                              <Ban className="h-4 w-4" />
                             </Button>
+                            <Button size="sm" variant="outline" onClick={() => { setCancelTarget(appointment.id); setCancelReason(""); }} aria-label="Cancel appointment"><Ban className="h-4 w-4" /></Button>
                           </div>
+                        )}
+                        {appointment.status === 'checked_in' && (
+                          <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'in_room')} aria-label="Move appointment to in-room"><DoorOpen className="h-4 w-4" /></Button>
+                        )}
+                        {appointment.status === 'in_room' && (
+                          <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'completed')} aria-label="Complete appointment">Complete</Button>
                         )}
                       </div>
                     </div>
@@ -362,6 +372,27 @@ const AppointmentScheduler = () => {
         </TabsContent>
       </Tabs>
     </div>
+      <Dialog open={!!cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Cancel appointment</DialogTitle>
+            <DialogDescription>Enter a cancellation reason to update the visit.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="scheduler-cancel-reason">Reason</Label>
+            <Textarea id="scheduler-cancel-reason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setCancelTarget(null)}>Keep appointment</Button>
+            <Button variant="destructive" disabled={!cancelReason.trim()} onClick={async () => {
+              if (!cancelTarget) return;
+              await updateAppointmentStatus(cancelTarget, "cancelled", cancelReason.trim());
+              setCancelTarget(null);
+            }}>Cancel appointment</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 

@@ -103,22 +103,22 @@ SELECT tests.throws(format($f$ SELECT public.register_patient(%L, 'No', 'Access'
 SELECT tests.login(:'owner_b', 'aal2');
 SELECT (public.register_patient(:'pb', 'Pieter', 'Botha'))->>'patient_id' AS pat_b \gset
 SELECT tests.logout();
-INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, appointment_type)
-  VALUES (:'pb', :'site_b', :'pat_b', :'provider_b', now() + interval '1 day', 'in_person');
+INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, ends_at, appointment_type)
+  VALUES (:'pb', :'site_b', :'pat_b', :'provider_b', now() + interval '1 day', now() + interval '1 day 30 minutes', 'in_person');
 INSERT INTO public.medical_records (practice_id, patient_id, provider_id, diagnosis) VALUES (:'pb', :'pat_b', :'provider_b', 'B diagnosis');
 INSERT INTO public.invoices (practice_id, patient_id, provider_id, invoice_number, amount) VALUES (:'pb', :'pat_b', :'provider_b', 'B-1', 500);
 
 -- Practice A clinical data at two sites.
-INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, appointment_type)
-  VALUES (:'pa', :'site_a1', :'pat_a', :'provider_a', now() + interval '1 day', 'in_person'),
-         (:'pa', :'site_a2', :'pat_a', :'provider_a', now() + interval '2 days', 'in_person');
+INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, ends_at, appointment_type)
+  VALUES (:'pa', :'site_a1', :'pat_a', :'provider_a', now() + interval '1 day', now() + interval '1 day 30 minutes', 'in_person'),
+         (:'pa', :'site_a2', :'pat_a', :'provider_a', now() + interval '2 days', now() + interval '2 days 30 minutes', 'in_person');
 
 -- Cross-practice integrity (enforced even for privileged writes) -----------------------------
-SELECT tests.throws(format($f$ INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, appointment_type)
-  VALUES (%L, %L, %L, %L, now(), 'in_person') $f$, :'pa', :'site_a1', :'pat_b', :'provider_a'), 'CROSS_PRACTICE_REFERENCE: patient',
+SELECT tests.throws(format($f$ INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, ends_at, appointment_type)
+  VALUES (%L, %L, %L, %L, now(), now() + interval '30 minutes', 'in_person') $f$, :'pa', :'site_a1', :'pat_b', :'provider_a'), 'CROSS_PRACTICE_REFERENCE: patient',
   'an appointment cannot use another practice''s patient');
-SELECT tests.throws(format($f$ INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, appointment_type)
-  VALUES (%L, %L, %L, %L, now(), 'in_person') $f$, :'pa', :'site_b', :'pat_a', :'provider_a'), 'CROSS_PRACTICE_REFERENCE: site',
+SELECT tests.throws(format($f$ INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, ends_at, appointment_type)
+  VALUES (%L, %L, %L, %L, now(), now() + interval '30 minutes', 'in_person') $f$, :'pa', :'site_b', :'pat_a', :'provider_a'), 'CROSS_PRACTICE_REFERENCE: site',
   '...or another practice''s site');
 SELECT tests.throws(format($f$ UPDATE public.patients SET practice_id = %L WHERE id = %L $f$, :'pb', :'pat_a'), 'PRACTICE_IS_IMMUTABLE',
   'a record cannot be moved to another practice');
@@ -242,8 +242,8 @@ SELECT tests.is((SELECT count(*)::int FROM public.appointments WHERE site_id = :
 SELECT tests.logout();
 INSERT INTO public.patient_contacts (practice_id, patient_id, relationship, name, is_responsible_party)
   VALUES (:'pa', :'pat_a_dupe', 'mother', 'Mpho Dube', true);
-INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, appointment_type)
-  VALUES (:'pa', :'site_a1', :'pat_a_dupe', :'provider_a', now() + interval '3 days', 'in_person');
+INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, ends_at, appointment_type)
+  VALUES (:'pa', :'site_a1', :'pat_a_dupe', :'provider_a', now() + interval '3 days', now() + interval '3 days 30 minutes', 'in_person');
 INSERT INTO public.patient_portal_links (practice_id, patient_id, user_id, status, verified_at)
   VALUES (:'pa', :'pat_a_dupe', :'portal_user', 'verified', now());
 

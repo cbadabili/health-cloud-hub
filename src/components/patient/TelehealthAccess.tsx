@@ -21,7 +21,9 @@ interface TelehealthAppointment {
 type DoctorInfo = Database["public"]["Functions"]["list_bookable_providers"]["Returns"][number];
 
 const STATUS_LABELS: Record<string, string> = {
-  scheduled: "Booked",
+  booked: "Booked",
+  checked_in: "Checked in",
+  in_room: "With your clinician",
   completed: "Completed",
   cancelled: "Cancelled",
   no_show: "Missed",
@@ -63,8 +65,9 @@ const TelehealthAccess = () => {
 
   const doctorsById = useMemo(() => new Map(doctors.map((d) => [d.provider_id, d])), [doctors]);
   const now = new Date();
-  const upcoming = appointments.filter((a) => a.status === "scheduled" && new Date(a.appointment_date) >= now);
-  const past = appointments.filter((a) => !(a.status === "scheduled" && new Date(a.appointment_date) >= now)).reverse();
+  const activeStatuses = ["booked", "checked_in", "in_room"];
+  const upcoming = appointments.filter((a) => activeStatuses.includes(a.status) && new Date(a.appointment_date) >= now);
+  const past = appointments.filter((a) => !activeStatuses.includes(a.status) || new Date(a.appointment_date) < now).reverse();
 
   const renderAppointment = (appointment: TelehealthAppointment, isUpcoming: boolean) => {
     const doctor = doctorsById.get(appointment.provider_id);
