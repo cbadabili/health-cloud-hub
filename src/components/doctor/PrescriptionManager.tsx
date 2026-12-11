@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -38,15 +38,7 @@ const PrescriptionManager = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
-  useEffect(() => {
-    if (providerId || isNurseReadOnly) {
-      fetchPrescriptions();
-    } else {
-      setLoading(false);
-    }
-  }, [providerId, current?.practice_id, isNurseReadOnly]);
-
-  const fetchPrescriptions = async () => {
+  const fetchPrescriptions = useCallback(async () => {
     try {
       let query = supabase
         .from('prescriptions')
@@ -84,7 +76,15 @@ const PrescriptionManager = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [providerId, isNurseReadOnly, current?.practice_id, toast]);
+
+  useEffect(() => {
+    if (providerId || isNurseReadOnly) {
+      void fetchPrescriptions();
+    } else {
+      setLoading(false);
+    }
+  }, [providerId, isNurseReadOnly, fetchPrescriptions]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {

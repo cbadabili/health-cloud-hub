@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Calendar, Clock, User, Search, DoorOpen, UserCheck, Ban } from "lucide-react";
+import { Calendar, Clock, User, Search, DoorOpen, UserCheck, Ban, RefreshCw, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { usePractice } from "@/hooks/usePractice";
-import { formatDate } from "@/lib/locale";
+import { dateKeyIn, formatDate, formatTime } from "@/lib/locale";
 import { fetchPatientContacts, type PatientContact } from "@/lib/doctorPatients";
 import { practiceErrorMessage } from "@/lib/practice";
 import { useToast } from "@/hooks/use-toast";
@@ -31,7 +31,11 @@ interface Appointment {
   };
 }
 
-const AppointmentScheduler = () => {
+interface AppointmentSchedulerProps {
+  onOpenDiary?: () => void;
+}
+
+const AppointmentScheduler = ({ onOpenDiary }: AppointmentSchedulerProps) => {
   const { current } = usePractice();
   const providerId = current?.provider_id ?? null;
   const tz = current?.timezone ?? "Africa/Gaborone";
@@ -41,8 +45,12 @@ const AppointmentScheduler = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState("");
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchAppointments = useCallback(async () => {
+    setLoading(true);
+    setActionError(null);
     try {
       const { data, error } = await supabase
         .from('appointments')
@@ -67,10 +75,12 @@ const AppointmentScheduler = () => {
       
       setAppointments(appointmentsWithProfiles);
     } catch (error) {
+      const message = errorMessage(error);
+      setActionError(message);
       toast({
         variant: "destructive",
         title: "Error fetching appointments",
-        description: errorMessage(error)
+        description: message,
       });
     } finally {
       setLoading(false);
@@ -83,7 +93,10 @@ const AppointmentScheduler = () => {
     }
   }, [providerId, fetchAppointments]);
 
-  const updateAppointmentStatus = async (id: string, status: string, reason?: string) => {
+  const updateAppointmentStatus = async (id: string, status: string, reason?: string): Promise<boolean> => {
+    const action = `${id}:${status}`;
+    setPendingAction(action);
+    setActionError(null);
     try {
       const { error } = await supabase.rpc("set_appointment_status", {
         _id: id,
@@ -95,14 +108,20 @@ const AppointmentScheduler = () => {
       await fetchAppointments();
       toast({
         title: "Appointment updated",
-        description: `Status changed to ${status.replace(/_/g, " ")}`
+        description: `Status changed to ${status.replace(/_/g, " ")}`,
       });
+      return true;
     } catch (error) {
+      const message = practiceErrorMessage(error as { message?: string }, errorMessage(error));
+      setActionError(message);
       toast({
         variant: "destructive",
         title: "Error updating appointment",
-        description: practiceErrorMessage(error as { message?: string }, errorMessage(error))
+        description: message,
       });
+      return false;
+    } finally {
+      setPendingAction(null);
     }
   };
 
@@ -125,8 +144,7 @@ const AppointmentScheduler = () => {
     apt.reason_for_visit?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const localDate = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
-  const todayAppointments = filteredAppointments.filter(apt => localDate(apt.appointment_date) === localDate(new Date().toISOString()));
+  const todayAppointments = filteredAppointments.filter(apt => dateKeyIn(apt.appointment_date, tz) === dateKeyIn(new Date(), tz));
 
   const upcomingAppointments = filteredAppointments.filter(apt => {
     const today = new Date();
@@ -149,6 +167,24 @@ const AppointmentScheduler = () => {
   return (
     <>
     <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold">My appointments</h2>
+          <p className="text-sm text-muted-foreground">Review your schedule and update visit progress.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {onOpenDiary && (
+            <Button variant="outline" onClick={onOpenDiary}>
+              <Calendar className="mr-2 h-4 w-4" aria-hidden="true" />Open diary
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => void fetchAppointments()} disabled={loading}>
+            <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Refresh
+          </Button>
+        </div>
+      </div>
+      {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+
       {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <Card>
@@ -168,7 +204,7 @@ const AppointmentScheduler = () => {
             <div className="text-2xl font-bold">
               {appointments.filter(apt => apt.status === 'booked').length}
             </div>
-            <p className="text-sm text-muted-foreground">Scheduled</p>
+            <p className="text-sm text-muted-foreground">Booked</p>
           </CardContent>
         </Card>
         <Card>
@@ -219,10 +255,7 @@ const AppointmentScheduler = () => {
                     <div key={appointment.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border rounded-lg">
                       <div className="flex items-center gap-4">
                         <div className="text-sm font-mono bg-muted px-2 py-1 rounded">
-                          {new Date(appointment.appointment_date).toLocaleTimeString('en-GB', { timeZone: tz,
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                          {formatTime(appointment.appointment_date, tz)}
                         </div>
                         <div>
                           <p className="font-medium">
@@ -240,7 +273,8 @@ const AppointmentScheduler = () => {
                             <Button 
                               size="sm" 
                               variant="outline"
-                              onClick={() => updateAppointmentStatus(appointment.id, 'checked_in')}
+                              onClick={() => void updateAppointmentStatus(appointment.id, 'checked_in')}
+                              disabled={pendingAction !== null}
                               aria-label="Check in appointment"
                             >
                               <UserCheck className="h-4 w-4" />
@@ -248,19 +282,23 @@ const AppointmentScheduler = () => {
                             <Button
                               size="sm" 
                               variant="outline"
-                              onClick={() => updateAppointmentStatus(appointment.id, 'no_show')}
+                              onClick={() => void updateAppointmentStatus(appointment.id, 'no_show')}
+                              disabled={pendingAction !== null}
                               aria-label="Mark appointment no-show"
                             >
                               <Ban className="h-4 w-4" />
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => { setCancelTarget(appointment.id); setCancelReason(""); }} aria-label="Cancel appointment"><Ban className="h-4 w-4" /></Button>
+                            <Button size="sm" variant="outline" disabled={pendingAction !== null} onClick={() => { setCancelTarget(appointment.id); setCancelReason(""); }} aria-label="Cancel appointment"><XCircle className="h-4 w-4" aria-hidden="true" /></Button>
                           </div>
                         )}
                         {appointment.status === 'checked_in' && (
-                          <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'in_room')} aria-label="Move appointment to in-room"><DoorOpen className="h-4 w-4" /></Button>
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="outline" disabled={pendingAction !== null} onClick={() => void updateAppointmentStatus(appointment.id, 'in_room')} aria-label="Move appointment to in-room"><DoorOpen className="h-4 w-4" aria-hidden="true" /></Button>
+                            <Button size="sm" variant="outline" disabled={pendingAction !== null} onClick={() => { setCancelTarget(appointment.id); setCancelReason(""); }} aria-label="Cancel appointment"><XCircle className="h-4 w-4" aria-hidden="true" /></Button>
+                          </div>
                         )}
                         {appointment.status === 'in_room' && (
-                          <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'completed')} aria-label="Complete appointment">Complete</Button>
+                          <Button size="sm" variant="outline" disabled={pendingAction !== null} onClick={() => void updateAppointmentStatus(appointment.id, 'completed')} aria-label="Complete appointment">Complete</Button>
                         )}
                       </div>
                     </div>
@@ -294,10 +332,7 @@ const AppointmentScheduler = () => {
                             {formatDate(appointment.appointment_date, tz)}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {new Date(appointment.appointment_date).toLocaleTimeString('en-GB', { timeZone: tz,
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
+                            {formatTime(appointment.appointment_date, tz)}
                           </div>
                         </div>
                         <div>
@@ -309,8 +344,18 @@ const AppointmentScheduler = () => {
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {getStatusBadge(appointment.status)}
+                        {["booked", "checked_in"].includes(appointment.status) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={pendingAction !== null}
+                            onClick={() => { setCancelTarget(appointment.id); setCancelReason(""); }}
+                          >
+                            Cancel
+                          </Button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -342,10 +387,7 @@ const AppointmentScheduler = () => {
                     <div className="text-sm">
                       <div>{formatDate(appointment.appointment_date, tz)}</div>
                       <div className="text-muted-foreground">
-                        {new Date(appointment.appointment_date).toLocaleTimeString('en-GB', { timeZone: tz,
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
+                        {formatTime(appointment.appointment_date, tz)}
                       </div>
                     </div>
                     <div>
@@ -372,7 +414,7 @@ const AppointmentScheduler = () => {
         </TabsContent>
       </Tabs>
     </div>
-      <Dialog open={!!cancelTarget} onOpenChange={(open) => !open && setCancelTarget(null)}>
+      <Dialog open={!!cancelTarget} onOpenChange={(open) => { if (!open && pendingAction === null) setCancelTarget(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Cancel appointment</DialogTitle>
@@ -383,12 +425,12 @@ const AppointmentScheduler = () => {
             <Textarea id="scheduler-cancel-reason" value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setCancelTarget(null)}>Keep appointment</Button>
-            <Button variant="destructive" disabled={!cancelReason.trim()} onClick={async () => {
+            <Button variant="ghost" disabled={pendingAction !== null} onClick={() => setCancelTarget(null)}>Keep appointment</Button>
+            <Button variant="destructive" disabled={!cancelReason.trim() || pendingAction !== null} onClick={async () => {
               if (!cancelTarget) return;
-              await updateAppointmentStatus(cancelTarget, "cancelled", cancelReason.trim());
-              setCancelTarget(null);
-            }}>Cancel appointment</Button>
+              const updated = await updateAppointmentStatus(cancelTarget, "cancelled", cancelReason.trim());
+              if (updated) setCancelTarget(null);
+            }}>{pendingAction?.endsWith(":cancelled") ? "Cancelling…" : "Cancel appointment"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

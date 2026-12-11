@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { formatDate, formatTime, todayIn } from "@/lib/locale";
+import { dateKeyIn, formatDate, formatTime, todayIn } from "@/lib/locale";
 import { generateAvailabilitySlots, localDayRange, shiftLocalDate, weekDates, type AvailabilityException, type AvailabilityWindow } from "@/lib/diary";
 import { practiceErrorMessage } from "@/lib/practice";
 import { usePractice } from "@/hooks/usePractice";
@@ -23,11 +23,6 @@ type WeeklyHours = Pick<Database["public"]["Tables"]["provider_availability"]["R
 type DatedException = AvailabilityException & Pick<Database["public"]["Tables"]["availability_exceptions"]["Row"], "provider_id">;
 
 const statusText = (status: string) => status.replace(/_/g, " ");
-const localDate = (iso: string, timezone: string) => {
-  const parts = new Intl.DateTimeFormat("en", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso));
-  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${value.year}-${value.month}-${value.day}`;
-};
 
 const Diary = () => {
   const { current } = usePractice();
@@ -128,7 +123,7 @@ const Diary = () => {
   const appointmentsFor = (providerId: string, day: string, siteFilter = siteId) =>
     appointments.filter((appointment) =>
       appointment.provider_id === providerId
-      && localDate(appointment.appointment_date, diaryTimezone) === day
+      && dateKeyIn(appointment.appointment_date, diaryTimezone) === day
       && (siteFilter === "all" || appointment.site_id === siteFilter),
     );
 

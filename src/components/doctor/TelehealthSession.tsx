@@ -1,16 +1,26 @@
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Video, Clock } from "lucide-react";
+import { Video, Clock, RefreshCw } from "lucide-react";
 import DeviceCheck from "@/components/telehealth/DeviceCheck";
 import VideoComingSoon from "@/components/telehealth/VideoComingSoon";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { usePractice } from "@/hooks/usePractice";
-import { formatDate } from "@/lib/locale";
+import { dateKeyIn, formatDate, formatTime, todayIn } from "@/lib/locale";
 import { fetchPatientContacts, type PatientContact } from "@/lib/doctorPatients";
 import { useToast } from "@/hooks/use-toast";
+
+const STATUS_LABELS: Record<string, string> = {
+  booked: "Booked",
+  checked_in: "Checked in",
+  in_room: "In room",
+  no_show: "No show",
+  cancelled: "Cancelled",
+  completed: "Completed",
+};
 
 interface TelehealthAppointment {
   id: string;
@@ -33,8 +43,11 @@ const TelehealthSession = () => {
   const { toast } = useToast();
   const [appointments, setAppointments] = useState<TelehealthAppointment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchTelehealthAppointments = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const { data, error } = await supabase
         .from('appointments')
@@ -60,10 +73,12 @@ const TelehealthSession = () => {
       
       setAppointments(appointmentsWithProfiles);
     } catch (error) {
+      const message = errorMessage(error);
+      setLoadError(message);
       toast({
         variant: "destructive",
         title: "Error fetching telehealth appointments",
-        description: errorMessage(error)
+        description: message,
       });
     } finally {
       setLoading(false);
@@ -76,17 +91,13 @@ const TelehealthSession = () => {
     }
   }, [providerId, fetchTelehealthAppointments]);
 
-  const todayAppointments = appointments.filter(apt => {
-    const today = new Date().toDateString();
-    const aptDate = new Date(apt.appointment_date).toDateString();
-    return aptDate === today;
-  });
+  const todayAppointments = appointments.filter(apt =>
+    dateKeyIn(apt.appointment_date, tz) === todayIn(tz) && !["cancelled", "no_show"].includes(apt.status),
+  );
 
-  const upcomingAppointments = appointments.filter(apt => {
-    const today = new Date();
-    const aptDate = new Date(apt.appointment_date);
-    return aptDate > today;
-  });
+  const upcomingAppointments = appointments.filter(apt =>
+    new Date(apt.appointment_date) > new Date() && ["booked", "checked_in", "in_room"].includes(apt.status),
+  );
 
   if (loading) {
     return (
@@ -102,6 +113,17 @@ const TelehealthSession = () => {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold">Telehealth appointments</h2>
+          <p className="text-sm text-muted-foreground">Review sessions and check your devices before consulting.</p>
+        </div>
+        <Button variant="outline" onClick={() => void fetchTelehealthAppointments()} disabled={loading}>
+          <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Refresh
+        </Button>
+      </div>
+      {loadError && <p role="alert" className="text-sm text-destructive">{loadError}</p>}
+
       <VideoComingSoon audience="doctor" />
 
       <DeviceCheck />
@@ -123,7 +145,7 @@ const TelehealthSession = () => {
         <Card>
           <CardContent className="p-4">
             <div className="text-2xl font-bold">{appointments.length}</div>
-            <p className="text-sm text-muted-foreground">Total Scheduled</p>
+            <p className="text-sm text-muted-foreground">Total Sessions</p>
           </CardContent>
         </Card>
       </div>
@@ -154,10 +176,7 @@ const TelehealthSession = () => {
                     <div key={appointment.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border rounded-lg">
                       <div className="flex items-center gap-4">
                         <div className="text-sm font-mono bg-muted px-2 py-1 rounded">
-                          {new Date(appointment.appointment_date).toLocaleTimeString('en-GB', { timeZone: tz,
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                          {formatTime(appointment.appointment_date, tz)}
                         </div>
                         <div>
                           <p className="font-medium">
@@ -169,8 +188,8 @@ const TelehealthSession = () => {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline">{appointment.status}</Badge>
-<span className="px-2 py-1 rounded-full text-xs border border-border text-muted-foreground whitespace-nowrap">
+                        <Badge variant="outline">{STATUS_LABELS[appointment.status] ?? appointment.status}</Badge>
+                        <span className="px-2 py-1 rounded-full text-xs border border-border text-muted-foreground whitespace-nowrap">
                           Video coming soon
                         </span>
                       </div>
@@ -205,10 +224,7 @@ const TelehealthSession = () => {
                             {formatDate(appointment.appointment_date, tz)}
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {new Date(appointment.appointment_date).toLocaleTimeString('en-GB', { timeZone: tz,
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
+                            {formatTime(appointment.appointment_date, tz)}
                           </div>
                         </div>
                         <div>
@@ -220,7 +236,7 @@ const TelehealthSession = () => {
                           </p>
                         </div>
                       </div>
-                      <Badge variant="outline">{appointment.status}</Badge>
+                      <Badge variant="outline">{STATUS_LABELS[appointment.status] ?? appointment.status}</Badge>
                     </div>
                   ))}
                 </div>
@@ -247,10 +263,7 @@ const TelehealthSession = () => {
                           {formatDate(appointment.appointment_date, tz)}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {new Date(appointment.appointment_date).toLocaleTimeString('en-GB', { timeZone: tz,
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
+                          {formatTime(appointment.appointment_date, tz)}
                         </div>
                       </div>
                       <div>
@@ -263,14 +276,7 @@ const TelehealthSession = () => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline">{{
-                        booked: "Booked",
-                        checked_in: "Checked in",
-                        in_room: "In room",
-                        no_show: "No show",
-                        cancelled: "Cancelled",
-                        completed: "Completed",
-                      }[appointment.status] ?? appointment.status}</Badge>
+                      <Badge variant="outline">{STATUS_LABELS[appointment.status] ?? appointment.status}</Badge>
                       {["booked", "checked_in", "in_room"].includes(appointment.status) && new Date(appointment.appointment_date) >= new Date() && (
                         <span className="px-2 py-1 rounded-full text-xs border border-border text-muted-foreground whitespace-nowrap">
                           Video coming soon

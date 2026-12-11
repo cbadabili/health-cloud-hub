@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -59,16 +59,7 @@ const PatientRecords = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
-  useEffect(() => {
-    if (providerId || isNurseReadOnly) {
-      fetchMedicalRecords();
-      fetchMyPatients();
-    } else {
-      setLoading(false);
-    }
-  }, [providerId, current?.practice_id, isNurseReadOnly]);
-
-  const fetchMedicalRecords = async () => {
+  const fetchMedicalRecords = useCallback(async () => {
     try {
       let query = supabase
         .from('medical_records')
@@ -104,9 +95,9 @@ const PatientRecords = () => {
         description: errorMessage(error)
       });
     }
-  };
+  }, [providerId, isNurseReadOnly, current?.practice_id, toast]);
 
-  const fetchMyPatients = async () => {
+  const fetchMyPatients = useCallback(async () => {
     try {
       // Get unique patients from appointments
       let uniquePatientIds: string[] = [];
@@ -148,7 +139,16 @@ const PatientRecords = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [providerId, isNurseReadOnly, current?.practice_id, toast]);
+
+  useEffect(() => {
+    if (providerId || isNurseReadOnly) {
+      void fetchMedicalRecords();
+      void fetchMyPatients();
+    } else {
+      setLoading(false);
+    }
+  }, [providerId, isNurseReadOnly, fetchMedicalRecords, fetchMyPatients]);
 
   const filteredRecords = medicalRecords.filter(record => 
     record.profiles?.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||

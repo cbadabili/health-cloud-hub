@@ -177,6 +177,11 @@ export const zonedTimeToDate = (ymd: string, hm: string, timezone: string): Date
   return new Date(guess.getTime() - zoneOffsetMs(guess, timezone));
 };
 
+/** A calendar date (YYYY-MM-DD) for an instant in the chosen time zone. */
+export const dateKeyIn = (iso: string | Date, timezone: string): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
+    typeof iso === "string" ? new Date(iso) : iso,
+  );
+
 /** Today's date (YYYY-MM-DD) in a time zone. */
-export const todayIn = (timezone: string): string =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+export const todayIn = (timezone: string): string => dateKeyIn(new Date(), timezone);

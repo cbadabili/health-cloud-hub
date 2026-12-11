@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkNationalId,
+  dateKeyIn,
   formatCalendarDate,
   formatDate,
   formatMoney,
@@ -25,6 +26,8 @@ describe("dates and times", () => {
     // 22:30 UTC is 00:30 the next day in Gaborone and Johannesburg (UTC+2).
     expect(formatDate("2026-11-25T22:30:00Z", "Africa/Gaborone")).toBe("26 Nov 2026");
     expect(formatTime("2026-11-25T22:30:00Z", "Africa/Johannesburg")).toBe("00:30");
+    expect(dateKeyIn("2026-11-25T22:30:00Z", "Africa/Johannesburg")).toBe("2026-11-26");
+    expect(dateKeyIn("2026-11-25T22:30:00Z", "UTC")).toBe("2026-11-25");
   });
   it("shows birth dates without shifting the day", () => {
     expect(formatCalendarDate("1990-04-01")).toBe("1 Apr 1990");

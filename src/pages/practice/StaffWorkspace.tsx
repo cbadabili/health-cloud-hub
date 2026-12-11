@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, CalendarDays, ClipboardList, Receipt, FileText, ListChecks, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
+import { Calendar, CalendarDays, ClipboardList, Home, Receipt, FileText, ListChecks, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -112,9 +112,15 @@ const StaffWorkspace = () => {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/" aria-label="Go to home page">
+                  <Home className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+                  <span className="hidden sm:inline">Home</span>
+                </Link>
+              </Button>
               <ThemeToggle />
-              <Button variant="outline" size="sm" onClick={signOut}>
-                <LogOut className="h-4 w-4 sm:mr-2" />
+              <Button variant="outline" size="sm" onClick={signOut} aria-label="Sign out">
+                <LogOut className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                 <span className="hidden sm:inline">Sign out</span>
               </Button>
             </div>
@@ -152,7 +158,7 @@ const StaffWorkspace = () => {
                 </TabsContent>
                 {current.provider_id && (
                   <TabsContent value="appointments">
-                    <AppointmentScheduler />
+                    <AppointmentScheduler onOpenDiary={() => setTab("diary")} />
                   </TabsContent>
                 )}
                 <TabsContent value="records">
