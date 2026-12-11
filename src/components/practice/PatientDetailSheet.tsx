@@ -26,6 +26,10 @@ import {
 } from "@/lib/locale";
 import { FRONT_DESK_ROLES, SEX_LABELS, practiceErrorMessage } from "@/lib/practice";
 import BookAppointmentDialog from "./BookAppointmentDialog";
+import { AllergiesPanel, AllergyBanner, usePatientAllergies } from "./encounters/AllergiesPanel";
+import DocumentsPanel from "./encounters/DocumentsPanel";
+import EncounterList from "./encounters/EncounterList";
+import EncounterWorkspace from "./encounters/EncounterWorkspace";
 
 type Patient = Database["public"]["Tables"]["patients"]["Row"];
 type Contact = Database["public"]["Tables"]["patient_contacts"]["Row"];
@@ -60,6 +64,9 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
   const canEdit = hasRole(...FRONT_DESK_ROLES);
   const canMerge = hasRole("owner", "manager");
   const canSeeLinks = hasRole("owner", "manager", "receptionist");
+  const isClinical = hasRole("clinician", "nurse");
+  const canStartEncounter = !!current?.provider_id && hasRole("clinician");
+  const { allergies, loading: allergiesLoading, reload: reloadAllergies } = usePatientAllergies(isClinical ? patientId : null);
 
   const load = useCallback(async () => {
     if (!patientId) return;
@@ -193,7 +200,34 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
               </section>
             )}
 
+            {isClinical && <AllergyBanner allergies={allergies} loading={allergiesLoading} />}
+
             <ContactsSection patient={patient} contacts={contacts} canEdit={canEdit && !merged} onChanged={load} />
+
+            {isClinical && current && (
+              <>
+                <section aria-labelledby="pd-allergies" className="space-y-2">
+                  <h3 id="pd-allergies" className="font-semibold">Allergies</h3>
+                  <AllergiesPanel
+                    practiceId={current.practice_id}
+                    patientId={patient.id}
+                    allergies={allergies}
+                    canEdit={!merged}
+                    onChanged={() => void reloadAllergies()}
+                  />
+                </section>
+                <ConsultationsSection patientId={patient.id} canStart={canStartEncounter && !merged} />
+                <section aria-labelledby="pd-documents" className="space-y-2">
+                  <h3 id="pd-documents" className="font-semibold">Documents</h3>
+                  <DocumentsPanel
+                    practiceId={current.practice_id}
+                    patientId={patient.id}
+                    canUpload={!merged}
+                    timezone={tz}
+                  />
+                </section>
+              </>
+            )}
 
             {canSeeLinks && links.length > 0 && (
               <section aria-labelledby="pd-portal" className="space-y-2">
@@ -269,6 +303,72 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
         />
       </SheetContent>
     </Sheet>
+  );
+};
+
+/** The patient's consultations, with "New consultation" for clinicians (a walk-in encounter). */
+const ConsultationsSection = ({ patientId, canStart }: { patientId: string; canStart: boolean }) => {
+  const { current } = usePractice();
+  const [sites, setSites] = useState<{ id: string; name: string }[]>([]);
+  const [siteId, setSiteId] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!current || !canStart) return;
+    supabase.from("sites").select("id, name").eq("practice_id", current.practice_id).eq("active", true).order("name")
+      .then(({ data }) => {
+        const list = data ?? [];
+        setSites(list);
+        setSiteId((previous) => (list.some((site) => site.id === previous) ? previous : list[0]?.id ?? ""));
+      });
+  }, [current, canStart]);
+
+  const start = async () => {
+    if (!siteId) return;
+    setStarting(true);
+    const { data, error } = await supabase.rpc("start_walk_in_encounter", { _patient_id: patientId, _site_id: siteId });
+    setStarting(false);
+    if (error || !data) {
+      toast.error(practiceErrorMessage(error, "Couldn't start the consultation."));
+      return;
+    }
+    setOpenId(data);
+    setRefreshKey((k) => k + 1);
+  };
+
+  return (
+    <section aria-labelledby="pd-consultations" className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="pd-consultations" className="font-semibold">Consultations</h3>
+        {canStart && (
+          <div className="flex flex-wrap items-center gap-2">
+            {sites.length > 1 && (
+              <Select value={siteId} onValueChange={(value) => { if (value) setSiteId(value); }}>
+                <SelectTrigger className="h-8 w-40" aria-label="Site for the consultation"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {sites.map((site) => <SelectItem key={site.id} value={site.id}>{site.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+            <Button size="sm" variant="outline" onClick={() => void start()} disabled={starting || !siteId}>
+              {starting ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Plus className="mr-1 h-4 w-4" />}New consultation
+            </Button>
+          </div>
+        )}
+      </div>
+      <EncounterList patientId={patientId} refreshKey={refreshKey} compact />
+      <EncounterWorkspace
+        encounterId={openId}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOpenId(null);
+            setRefreshKey((k) => k + 1);
+          }
+        }}
+      />
+    </section>
   );
 };
 

@@ -139,3 +139,23 @@ All colors MUST be HSL.
     scroll-behavior: smooth;
   }
 }
+/* Printing: while a print sheet is open, only it is printed (see encounters/PrintSheet.tsx). */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  body.printing > *:not(.print-sheet) {
+    display: none !important;
+  }
+
+  body.printing .print-sheet {
+    display: block;
+    color: #000;
+    background: #fff;
+  }
+
+  @page {
+    margin: 15mm;
+  }
+}

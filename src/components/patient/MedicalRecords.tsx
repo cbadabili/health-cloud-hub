@@ -10,6 +10,11 @@ import type { Database, Json } from "@/integrations/supabase/types";
 import { formatDate } from "@/lib/locale";
 import { doctorName, myPortalPatientIds } from "@/lib/booking";
 
+type SignedEncounter = Database["public"]["Functions"]["my_signed_encounters"]["Returns"][number];
+type PortalDiagnosis = { code: string; description: string; is_primary: boolean };
+type PortalPrescription = { medication_name: string; dosage: string; frequency: string; duration: string; instructions: string | null; status: string };
+const asList = <T,>(value: Json): T[] => (Array.isArray(value) ? (value as unknown as T[]) : []);
+
 type PortalProvider = Database["public"]["Functions"]["my_portal_provider_details"]["Returns"][number];
 type MedicalRecord = Pick<
   Database["public"]["Tables"]["medical_records"]["Row"],
@@ -31,6 +36,7 @@ const MedicalRecords = () => {
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecord[]>([]);
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
   const [providers, setProviders] = useState<PortalProvider[]>([]);
+  const [encounters, setEncounters] = useState<SignedEncounter[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +64,7 @@ const MedicalRecords = () => {
         return;
       }
 
-      const [recordResult, prescriptionResult, providerResult] = await Promise.all([
+      const [recordResult, prescriptionResult, providerResult, encounterResult] = await Promise.all([
         supabase
           .from("medical_records")
           .select("id, provider_id, created_at, diagnosis, consultation_notes, treatment_plan, vital_signs")
@@ -70,10 +76,12 @@ const MedicalRecords = () => {
           .in("patient_id", patientIds)
           .order("created_at", { ascending: false }),
         supabase.rpc("my_portal_provider_details"),
+        supabase.rpc("my_signed_encounters"),
       ]);
 
       if (cancelled) return;
-      if (recordResult.error || prescriptionResult.error || providerResult.error) {
+      setEncounters(encounterResult.data ?? []);
+      if (recordResult.error || prescriptionResult.error || providerResult.error || encounterResult.error) {
         setError("Could not load your records. Please refresh and try again.");
         setMedicalRecords([]);
         setPrescriptions([]);
@@ -106,6 +114,49 @@ const MedicalRecords = () => {
         </TabsList>
 
         <TabsContent value="records" className="space-y-4">
+          {encounters.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Activity className="h-5 w-5" aria-hidden="true" />
+                  Consultations
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {encounters.map((encounter) => {
+                  const diagnoses = asList<PortalDiagnosis>(encounter.diagnoses);
+                  const medicines = asList<PortalPrescription>(encounter.prescriptions);
+                  return (
+                    <article key={encounter.id} className="space-y-2 rounded-lg border border-border p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-semibold">{formatDate(encounter.opened_at, encounter.timezone)}</h4>
+                        <span className="text-sm text-muted-foreground">{doctorName(encounter.provider_name)} · {encounter.practice_name}</span>
+                      </div>
+                      {encounter.reason && <p className="text-sm"><span className="font-medium">Reason:</span> {encounter.reason}</p>}
+                      {diagnoses.length > 0 && (
+                        <p className="text-sm">
+                          <span className="font-medium">Diagnosis:</span>{" "}
+                          {diagnoses.map((d) => d.description || d.code).join("; ")}
+                        </p>
+                      )}
+                      {encounter.treatment_plan && (
+                        <p className="whitespace-pre-wrap text-sm"><span className="font-medium">Plan:</span> {encounter.treatment_plan}</p>
+                      )}
+                      {medicines.length > 0 && (
+                        <ul className="list-inside list-disc text-sm text-muted-foreground">
+                          {medicines.map((m, i) => (
+                            <li key={i} className={m.status === "cancelled" ? "line-through" : undefined}>
+                              {m.medication_name} {m.dosage} · {m.frequency} · {m.duration}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </article>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -118,7 +169,9 @@ const MedicalRecords = () => {
                 <p className="text-sm text-muted-foreground">Loading your medical records…</p>
               ) : medicalRecords.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No medical records are available in this portal yet. Ask your practice if you expected to see a record.
+                  {encounters.length > 0
+                    ? "No earlier records."
+                    : "No medical records are available in this portal yet. Ask your practice if you expected to see a record."}
                 </p>
               ) : (
                 <div className="space-y-4">
