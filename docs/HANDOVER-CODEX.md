@@ -310,6 +310,8 @@ time/slot helper (e.g. overlap or slot generation in another time zone).
 
 ## Later increments (don't start yet)
 
+Increments 3 (encounters) and 4 (billing) are built for the pilot; 5–7 are deferred until after it. The pilot checklist and runbook is `docs/GO-LIVE.md`.
+
 | # | Scope | Notes |
 |---|---|---|
 | 3 | **Encounters:** vitals, allergies, ICD-10 diagnoses, notes with versions/sign/amend, documents, printable prescription/referral | Decide nurse write rights |
