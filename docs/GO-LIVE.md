@@ -31,13 +31,24 @@ are the founder-only steps below. Each one names who does it and how.
 | Video for telehealth | The app shows "Video coming soon". |
 | Online payment in the portal | Patients pay at the desk, by card or EFT, or through their medical aid. |
 
-**Merge order:**
-1. #26 (consultations);
-2. #27 (billing). It is stacked on #26 and retargets to `main` by itself once #26 is merged;
-3. #28 (point-in-time recovery);
-4. this PR.
+All of the above is merged to `main` (PRs #26–#29, 11 Dec 2026).
 
-Each PR shows its own checks.
+### Hosting: Azure for patients, Lovable Cloud for the editor preview
+- **Staging and production run on Azure** (South Africa North), as below, so
+  patient data stays in South Africa.
+- **The Lovable editor preview runs on Lovable Cloud**, Lovable's own
+  database, using the `.env` Lovable commits. Use it for trying screens with
+  **made-up data only, never real patients**. It is outside South Africa and
+  is not covered by our backups.
+- Vercel builds use the Azure address and key that `deploy.sh` prints. They
+  override the `.env`, so the two never mix (`src/integrations/db.ts`).
+- **Schema in both places.** `supabase/migrations/` is the source: CI tests
+  it, and `deploy.sh` applies it to Azure. Lovable Cloud applies its copies in
+  `drizzle/migrations/`, and CI (`scripts/check-migration-copies.sh`) fails if
+  a copy drifts from its source. A schema change made in Lovable must be
+  copied back into `supabase/migrations/` with a test, or Azure never gets it.
+- Lovable commits straight to `main`. Check that CI on `main` is green after
+  each Lovable session.
 
 ---
 
@@ -47,8 +58,8 @@ Each PR shows its own checks.
 
 | Area | Status | What's left / who |
 |---|---|---|
-| App features for the pilot | ✅ | Merge PRs #26, #27, #28 (founder). |
-| Database tests (RLS, roles, concurrency, upgrade) | ✅ | 413 checks, run in CI on every PR. |
+| App features for the pilot | ✅ | Merged. |
+| Database tests (RLS, roles, concurrency, upgrade) | ✅ | 416 checks, run in CI on every PR. |
 | Staging environment | ⛔ | Founder: `infra/azure/README.md` steps 1–4 in Cloud Shell. |
 | Production environment | ⛔ | Founder: README step 5, only after staging passes §4 below. |
 | DNS (`api.`, `staging.` subdomains of `clinithetics.beedab.com`) | ⛔ | Founder: add the records `deploy.sh` prints. |
@@ -57,7 +68,7 @@ Each PR shows its own checks.
 | Backups and restore drill | ⛔ | Founder: README step 6 (nightly backup drill **and** point-in-time drill) on staging, then on production. Keep the output. |
 | Lock backup retention | 🟡 | Founder: README step 7, once happy. |
 | First platform admin | ⛔ | Founder: README step 8. |
-| ICD-10 code list | ⛔ | Founder, **decision A**: get the WHO ICD-10 file and confirm the licence for commercial use, then run `scripts/import-icd10.sh` (needs `code,description` columns). Without it, diagnosis search finds nothing. |
+| ICD-10 code list | ⛔ | Founder, **decision A**: get the WHO ICD-10 file and confirm the licence for commercial use, then run `scripts/import-icd10.sh` (needs `code,description` columns). Without it, diagnosis search finds nothing. For the Lovable preview (no direct database access), `scripts/import-icd10.sh --emit-sql codes.csv out/` writes files to paste into Lovable's SQL editor. |
 | Price lists | 🟡 | Each clinic's manager or biller enters prices in Billing → Price list (nothing is seeded). |
 | Provider working hours | 🟡 | Each clinic's manager: Availability tab. Portal booking only offers times inside these. |
 | Tax invoices / VAT | ⛔ | Founder + accountant: must printed invoices say "Tax invoice" with a VAT number (South Africa if VAT-registered; Botswana VAT)? Today they say "Invoice" and show no VAT. Small change once decided. |
@@ -72,19 +83,18 @@ Each PR shows its own checks.
 
 ## 3. Before the first clinic: one-time setup (founder)
 
-1. **Merge** the PRs in the order in §1.
-2. **Staging**: follow `infra/azure/README.md` steps 1–4.
-   - Then point the Lovable preview at staging, as agreed: send Claude the
-     staging anon key, which is public. Claude commits a `.env` for Lovable.
-3. **Smoke test staging** with `bash infra/azure/ops.sh staging smoke`, then
+1. **Staging**: follow `infra/azure/README.md` steps 1–4, or let Claude run
+   `deploy.sh` (the README's "Letting Codex … deploy" section applies to
+   Claude too).
+2. **Smoke test staging** with `bash infra/azure/ops.sh staging smoke`, then
    walk through §4 by hand.
-4. **Import ICD-10** on staging with `scripts/import-icd10.sh` (run it with the
+3. **Import ICD-10** on staging with `scripts/import-icd10.sh` (run it with the
    staging database URL). Check that the diagnosis search finds "J06.9".
-5. **Drills on staging**: README step 6. Save both outputs.
-6. **Production**: README step 5, then step 8.
+4. **Drills on staging**: README step 6. Save both outputs.
+5. **Production**: README step 5, then step 8.
    - Import ICD-10 into production.
    - Run the drills again on production.
-7. **Legal**: privacy policy, terms, operator agreement, Information Officer.
+6. **Legal**: privacy policy, terms, operator agreement, Information Officer.
    The pages show "To confirm" until these are done. **Don't onboard a clinic
    while they do.**
 

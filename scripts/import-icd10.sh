@@ -12,16 +12,31 @@
 # On the Azure VM the database runs in Docker; see infra/azure/README.md
 # ("Load the ICD-10 list") for the one-line docker exec form.
 # To try it locally: scripts/import-icd10.sh supabase/tests/fixtures/icd10-sample.csv
+#
+# Lovable Cloud gives no direct database connection. Instead, write SQL files and paste
+# them into its SQL editor one at a time (each holds at most 2,000 codes; safe to rerun):
+#
+#   scripts/import-icd10.sh --emit-sql codes.csv out-dir/
 set -euo pipefail
 
+emit_dir=""
+if [[ "${1:-}" == "--emit-sql" ]]; then
+  emit_dir="${3:-}"
+  [[ -n "$emit_dir" ]] || { echo "usage: $0 --emit-sql <codes.csv> <out-dir>" >&2; exit 2; }
+  shift
+fi
 file="${1:-}"
 if [[ -z "$file" || ! -f "$file" ]]; then
-  echo "usage: DATABASE_URL=... $0 <codes.csv>" >&2
+  echo "usage: DATABASE_URL=... $0 <codes.csv>   or   $0 --emit-sql <codes.csv> <out-dir>" >&2
   exit 2
 fi
-if [[ "$(head -n1 "$file" | tr -d '\r' | tr 'A-Z' 'a-z')" != "code,description" ]]; then
+if [[ "$(head -n1 "$file" | tr -d '\r' | sed 's/^\xEF\xBB\xBF//' | tr '[:upper:]' '[:lower:]')" != "code,description" ]]; then
   echo "error: the first line must be exactly: code,description" >&2
   exit 2
+fi
+if [[ -n "$emit_dir" ]]; then
+  python3 -I "$(dirname "$0")/icd10_to_sql.py" "$file" "$emit_dir"
+  exit 0
 fi
 
 psql_cmd=(psql -v ON_ERROR_STOP=1 -X -q)
@@ -29,13 +44,13 @@ psql_cmd=(psql -v ON_ERROR_STOP=1 -X -q)
 
 "${psql_cmd[@]}" <<SQL
 BEGIN;
-CREATE TEMP TABLE icd10_import (code TEXT, description TEXT) ON COMMIT DROP;
-\copy icd10_import FROM '$(realpath "$file")' WITH (FORMAT csv, HEADER true)
+CREATE TEMP TABLE icd10_import (line BIGSERIAL, code TEXT, description TEXT) ON COMMIT DROP;
+\copy icd10_import (code, description) FROM '$(realpath "$file")' WITH (FORMAT csv, HEADER true)
 WITH clean AS (
   SELECT DISTINCT ON (c) c AS code, d AS description
-  FROM (SELECT upper(btrim(code)) AS c, btrim(description) AS d FROM icd10_import) x
+  FROM (SELECT line, upper(btrim(code)) AS c, btrim(description) AS d FROM icd10_import) x
   WHERE c ~ '^[A-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$' AND length(d) BETWEEN 1 AND 500
-  ORDER BY c
+  ORDER BY c, line
 )
 INSERT INTO public.icd10_codes (code, description)
 SELECT code, description FROM clean
