@@ -64,3 +64,5 @@ jobs:
           az bicep build --file infra/azure/main.bicep --stdout > /dev/null
       - name: cloud-init file is valid YAML
         run: python3 -c "import yaml; yaml.safe_load(open('infra/azure/cloud-init.yaml'))"
+      - name: Point-in-time recovery works end to end (base backup, WAL, restore to a time)
+        run: scripts/test-pitr.sh
