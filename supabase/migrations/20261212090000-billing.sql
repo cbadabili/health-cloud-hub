@@ -746,3 +746,33 @@ REVOKE ALL ON FUNCTION public.lock_issued_invoice() FROM PUBLIC, anon, authentic
 REVOKE ALL ON FUNCTION public.lock_invoice_lines() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.recompute_invoice_total() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.lock_money_rows() FROM PUBLIC, anon, authenticated;
+
+-- The portal's provider names come only from records the patient can already
+-- see: never from a draft invoice or a prescription in an unsigned consultation.
+CREATE OR REPLACE FUNCTION public.my_portal_provider_details()
+RETURNS TABLE (provider_id uuid, display_name text, practice_name text, timezone text)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT DISTINCT p.id, p.display_name, pr.name, pr.timezone
+  FROM public.providers AS p
+  JOIN public.practices AS pr ON pr.id = p.practice_id
+  WHERE EXISTS (
+    SELECT 1 FROM public.medical_records AS mr
+    WHERE mr.provider_id = p.id AND public.is_portal_patient(mr.patient_id)
+  ) OR EXISTS (
+    SELECT 1 FROM public.prescriptions AS rx
+    WHERE rx.provider_id = p.id AND public.is_portal_patient(rx.patient_id)
+      AND (rx.encounter_id IS NULL OR public.encounter_is_signed(rx.encounter_id))
+  ) OR EXISTS (
+    SELECT 1 FROM public.appointments AS a
+    WHERE a.provider_id = p.id AND public.is_portal_patient(a.patient_id)
+  ) OR EXISTS (
+    SELECT 1 FROM public.invoices AS i
+    WHERE i.provider_id = p.id AND i.status <> 'draft' AND public.is_portal_patient(i.patient_id)
+  )
+$$;
+REVOKE ALL ON FUNCTION public.my_portal_provider_details() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.my_portal_provider_details() TO authenticated;

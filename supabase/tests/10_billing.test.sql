@@ -160,6 +160,16 @@ SELECT tests.ok((SELECT balance = 0 AND status = 'paid' FROM public.my_invoices(
 SELECT tests.ok((public.invoice_print_details(:'inv')->>'invoice_number') = 'INV-000001', 'patients can print their own issued invoice');
 SELECT tests.throws(format($f$ SELECT public.invoice_print_details(%L) $f$, :'inv4'), 'NOT_ALLOWED', 'patients cannot print drafts');
 SELECT tests.is((SELECT count(*)::int FROM public.payments), 0, 'the portal does not read payment rows directly');
+-- A doctor the patient has only a draft invoice with is not named in the portal.
+SELECT tests.logout();
+SELECT tests.create_user('bill-locum@x') AS locum \gset
+SELECT tests.add_staff(:'pa', :'locum', 'clinician') AS locum_membership \gset
+UPDATE public.providers SET display_name = 'Dr Locum' WHERE membership_id = :'locum_membership' RETURNING id AS locum_provider \gset
+INSERT INTO public.invoices (practice_id, site_id, patient_id, provider_id, status, amount)
+  VALUES (:'pa', :'site_a', :'pat', :'locum_provider', 'draft', 0);
+SELECT tests.login(:'portal_user');
+SELECT tests.is((SELECT count(*)::int FROM public.my_portal_provider_details() WHERE display_name = 'Dr Locum'), 0,
+  'a provider named only on a draft invoice is not shown in the portal');
 SELECT tests.login(:'owner_b', 'aal2');
 SELECT tests.is((SELECT count(*)::int FROM public.invoices WHERE practice_id = :'pa'), 0, 'another practice cannot read our invoices');
 SELECT tests.is((SELECT count(*)::int FROM public.practice_invoices(:'pa')), 0, 'another practice gets nothing from the invoice list');

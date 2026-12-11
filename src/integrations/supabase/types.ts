@@ -531,33 +531,49 @@ export type Database = {
         Row: {
           amount: number
           appointment_id: string | null
+          cancelled_reason: string | null
           created_at: string
+          created_by: string | null
           currency: Database["public"]["Enums"]["currency_code"] | null
           description: string | null
           due_date: string | null
+          encounter_id: string | null
           id: string
-          invoice_number: string
+          idempotency_key: string | null
+          invoice_number: string | null
+          issued_at: string | null
+          issued_by: string | null
+          medical_aid_scheme: string | null
+          member_number: string | null
           paid_date: string | null
           patient_id: string
           practice_id: string
-          provider_id: string
+          provider_id: string | null
           site_id: string | null
           status: string
           updated_at: string
         }
         Insert: {
-          amount: number
+          amount?: number
           appointment_id?: string | null
+          cancelled_reason?: string | null
           created_at?: string
+          created_by?: string | null
           currency?: Database["public"]["Enums"]["currency_code"] | null
           description?: string | null
           due_date?: string | null
+          encounter_id?: string | null
           id?: string
-          invoice_number: string
+          idempotency_key?: string | null
+          invoice_number?: string | null
+          issued_at?: string | null
+          issued_by?: string | null
+          medical_aid_scheme?: string | null
+          member_number?: string | null
           paid_date?: string | null
           patient_id: string
           practice_id: string
-          provider_id: string
+          provider_id?: string | null
           site_id?: string | null
           status?: string
           updated_at?: string
@@ -565,18 +581,158 @@ export type Database = {
         Update: {
           amount?: number
           appointment_id?: string | null
+          cancelled_reason?: string | null
           created_at?: string
+          created_by?: string | null
           currency?: Database["public"]["Enums"]["currency_code"] | null
           description?: string | null
           due_date?: string | null
+          encounter_id?: string | null
           id?: string
-          invoice_number?: string
+          idempotency_key?: string | null
+          invoice_number?: string | null
+          issued_at?: string | null
+          issued_by?: string | null
+          medical_aid_scheme?: string | null
+          member_number?: string | null
           paid_date?: string | null
           patient_id?: string
           practice_id?: string
-          provider_id?: string
+          provider_id?: string | null
           site_id?: string | null
           status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cashier_sessions: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          counted_cash: number | null
+          created_at: string
+          expected_cash: number | null
+          id: string
+          notes: string | null
+          opened_at: string
+          opened_by: string
+          opening_float: number
+          practice_id: string
+          site_id: string
+          updated_at: string
+          variance: number | null
+        }
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          counted_cash?: number | null
+          created_at?: string
+          expected_cash?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opened_by: string
+          opening_float?: number
+          practice_id: string
+          site_id: string
+          updated_at?: string
+          variance?: number | null
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          counted_cash?: number | null
+          created_at?: string
+          expected_cash?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opened_by?: string
+          opening_float?: number
+          practice_id?: string
+          site_id?: string
+          updated_at?: string
+          variance?: number | null
+        }
+        Relationships: []
+      }
+      credit_notes: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          credit_number: string
+          id: string
+          invoice_id: string
+          practice_id: string
+          reason: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          credit_number: string
+          id?: string
+          invoice_id: string
+          practice_id: string
+          reason: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          credit_number?: string
+          id?: string
+          invoice_id?: string
+          practice_id?: string
+          reason?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      invoice_lines: {
+        Row: {
+          code: string | null
+          created_at: string
+          description: string
+          icd10_code: string | null
+          id: string
+          invoice_id: string
+          line_total: number
+          practice_id: string
+          quantity: number
+          tariff_item_id: string | null
+          unit_price: number
+          updated_at: string
+        }
+        Insert: {
+          code?: string | null
+          created_at?: string
+          description: string
+          icd10_code?: string | null
+          id?: string
+          invoice_id: string
+          line_total?: number
+          practice_id: string
+          quantity?: number
+          tariff_item_id?: string | null
+          unit_price: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          description?: string
+          icd10_code?: string | null
+          id?: string
+          invoice_id?: string
+          line_total?: number
+          practice_id?: string
+          quantity?: number
+          tariff_item_id?: string | null
+          unit_price?: number
           updated_at?: string
         }
         Relationships: []
@@ -931,6 +1087,96 @@ export type Database = {
           provider_id?: string
           site_id?: string | null
           status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          cashier_session_id: string | null
+          created_at: string
+          id: string
+          idempotency_key: string | null
+          invoice_id: string
+          method: string
+          practice_id: string
+          receipt_number: string
+          received_at: string
+          received_by: string | null
+          reference: string | null
+          updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        Insert: {
+          amount: number
+          cashier_session_id?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string | null
+          invoice_id: string
+          method: string
+          practice_id: string
+          receipt_number: string
+          received_at?: string
+          received_by?: string | null
+          reference?: string | null
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount?: number
+          cashier_session_id?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string | null
+          invoice_id?: string
+          method?: string
+          practice_id?: string
+          receipt_number?: string
+          received_at?: string
+          received_by?: string | null
+          reference?: string | null
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: []
+      }
+      tariff_items: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          description: string
+          id: string
+          practice_id: string
+          unit_price: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          description: string
+          id?: string
+          practice_id: string
+          unit_price: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+          practice_id?: string
+          unit_price?: number
           updated_at?: string
         }
         Relationships: []
@@ -1579,6 +1825,91 @@ export type Database = {
           reason: string | null
           opened_at: string
           signed_at: string | null
+        }[]
+      }
+      create_invoice: {
+        Args: { _patient_id: string; _site_id: string; _encounter_id?: string | null; _idempotency_key?: string | null }
+        Returns: string
+      }
+      invoice_for_appointment: {
+        Args: { _appointment_id: string }
+        Returns: string
+      }
+      issue_invoice: {
+        Args: { _invoice_id: string }
+        Returns: string
+      }
+      record_payment: {
+        Args: { _invoice_id: string; _amount: number; _method: string; _reference?: string | null; _idempotency_key?: string | null }
+        Returns: string
+      }
+      void_payment: {
+        Args: { _payment_id: string; _reason: string }
+        Returns: undefined
+      }
+      credit_invoice: {
+        Args: { _invoice_id: string; _amount: number; _reason: string }
+        Returns: string
+      }
+      discard_draft_invoice: {
+        Args: { _invoice_id: string }
+        Returns: undefined
+      }
+      invoice_balance: {
+        Args: { _invoice_id: string }
+        Returns: number
+      }
+      open_cashier_session: {
+        Args: { _site_id: string; _opening_float?: number }
+        Returns: string
+      }
+      close_cashier_session: {
+        Args: { _session_id: string; _counted_cash: number; _notes?: string | null }
+        Returns: Json
+      }
+      cashier_session_summary: {
+        Args: { _session_id: string }
+        Returns: Json
+      }
+      cashier_daily_summary: {
+        Args: { _practice_id: string; _date: string; _site_id?: string | null }
+        Returns: Json
+      }
+      practice_invoices: {
+        Args: { _practice_id: string; _status?: string | null; _patient_id?: string | null; _limit?: number }
+        Returns: {
+          id: string
+          invoice_number: string | null
+          status: string
+          patient_id: string
+          patient_name: string
+          site_id: string | null
+          amount: number
+          balance: number
+          currency: Database["public"]["Enums"]["currency_code"] | null
+          created_at: string
+          issued_at: string | null
+          medical_aid_scheme: string | null
+        }[]
+      }
+      invoice_print_details: {
+        Args: { _invoice_id: string }
+        Returns: Json
+      }
+      my_invoices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          invoice_number: string | null
+          status: string
+          amount: number
+          balance: number
+          currency: Database["public"]["Enums"]["currency_code"] | null
+          issued_at: string
+          practice_name: string
+          timezone: string
+          provider_name: string | null
+          description: string | null
         }[]
       }
     }

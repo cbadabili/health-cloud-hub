@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Clock, Loader2, Plus, Stethoscope } from "lucide-react";
+import { Clock, Loader2, Plus, Receipt, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { usePractice } from "@/hooks/usePractice";
 import AppointmentActionsDialog from "./AppointmentActionsDialog";
 import BookAppointmentDialog from "./BookAppointmentDialog";
 import EncounterWorkspace from "./encounters/EncounterWorkspace";
+import InvoiceDialog from "./billing/InvoiceDialog";
+import { BILLING_ROLES } from "@/lib/billing";
 
 type Appointment = Database["public"]["Functions"]["practice_diary"]["Returns"][number];
 type Site = Pick<Database["public"]["Tables"]["sites"]["Row"], "id" | "name">;
@@ -40,7 +42,8 @@ const NEXT: Record<string, { status: string; label: string }[]> = {
 };
 
 const TodayQueue = () => {
-  const { current } = usePractice();
+  const { current, hasRole } = usePractice();
+  const canBill = hasRole(...BILLING_ROLES);
   const timezone = current?.timezone ?? "Africa/Gaborone";
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
@@ -51,6 +54,19 @@ const TodayQueue = () => {
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const [encounterId, setEncounterId] = useState<string | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
+  const [invoiceId, setInvoiceId] = useState<string | null>(null);
+  const [billing, setBilling] = useState<string | null>(null);
+
+  const bill = async (appointment: Appointment) => {
+    setBilling(appointment.id);
+    const { data, error: billError } = await supabase.rpc("invoice_for_appointment", { _appointment_id: appointment.id });
+    setBilling(null);
+    if (billError || !data) {
+      toast.error(practiceErrorMessage(billError, "Couldn't open the invoice."));
+      return;
+    }
+    setInvoiceId(data);
+  };
 
   useEffect(() => {
     if (!current) return;
@@ -181,12 +197,17 @@ const TodayQueue = () => {
                         <p className="mt-1 text-sm text-muted-foreground">{appointment.site_name}{appointment.room_name ? ` · ${appointment.room_name}` : ""} · {appointment.appointment_type === "telehealth" ? "Telehealth" : "In person"}</p>
                         {appointment.reason_for_visit && <p className="mt-1 text-sm">{appointment.reason_for_visit}</p>}
                       </button>
-                      {(!!NEXT[appointment.status]?.length || (isMine(appointment) && ["checked_in", "in_room", "completed"].includes(appointment.status))) && (
+                      {(!!NEXT[appointment.status]?.length || (canBill && appointment.status === "completed") || (isMine(appointment) && ["checked_in", "in_room", "completed"].includes(appointment.status))) && (
                         <div className="flex flex-wrap gap-2 border-t border-border pt-2">
                           {isMine(appointment) && ["checked_in", "in_room", "completed"].includes(appointment.status) && (
                             <Button size="sm" onClick={() => void startConsultation(appointment)} disabled={starting === appointment.id}>
                               {starting === appointment.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Stethoscope className="mr-1 h-4 w-4" />}
                               {appointment.status === "checked_in" ? "Start consultation" : "Open consultation"}
+                            </Button>
+                          )}
+                          {canBill && appointment.status === "completed" && (
+                            <Button size="sm" variant="outline" onClick={() => void bill(appointment)} disabled={billing === appointment.id}>
+                              {billing === appointment.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Receipt className="mr-1 h-4 w-4" />}Bill
                             </Button>
                           )}
                           {(NEXT[appointment.status] ?? []).map(({ status, label }) => (
@@ -219,6 +240,7 @@ const TodayQueue = () => {
         defaultMinutes={15}
         onBooked={() => void load()}
       />
+      <InvoiceDialog invoiceId={invoiceId} onOpenChange={(open) => { if (!open) setInvoiceId(null); }} />
       <EncounterWorkspace encounterId={encounterId} onOpenChange={(open) => { if (!open) { setEncounterId(null); void load(); } }} />
       <AppointmentActionsDialog
         appointment={selectedAppointment}
