@@ -93,3 +93,6 @@ the packet travels with its branch, so it never needs its own PR to `main`.
   `@/integrations/database.types`, which re-exports the generated file.
 - With no connection settings, public pages still render, and sign-in and the
   portals show "Sign-in is unavailable in this preview".
+- Preview AI calls use Deno functions under `supabase/functions/` and
+  `@lovable.dev/ai-gateway`; keep model calls server-side. Azure needs an
+  equivalent deployed function before the feature is enabled there.

@@ -187,10 +187,16 @@ const PreVisitSummaryBuilder = ({ onBookAppointment }: Props) => {
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-label="Loading visit preparation" /></div>
       ) : appointments.length === 0 ? (
         <Card>
-          <CardHeader><CardTitle>No upcoming appointments</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{error ? "Visit preparation unavailable" : "No upcoming appointments"}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">Book an appointment first, then come back to prepare your summary.</p>
-            <Button onClick={onBookAppointment}><Calendar className="mr-2 h-4 w-4" />Book an appointment</Button>
+            <p className="text-sm text-muted-foreground">
+              {error ?? "Book an appointment first, then come back to prepare your summary."}
+            </p>
+            {error ? (
+              <Button onClick={() => void load()}>Try again</Button>
+            ) : (
+              <Button onClick={onBookAppointment}><Calendar className="mr-2 h-4 w-4" />Book an appointment</Button>
+            )}
           </CardContent>
         </Card>
       ) : (

@@ -51,7 +51,7 @@ SELECT tests.login(:'owner_b', 'aal2');
 SELECT tests.is((SELECT count(*)::int FROM public.pre_visit_summaries), 0, 'another practice cannot read the summary');
 SELECT tests.login(:'outsider');
 SELECT tests.is((SELECT count(*)::int FROM public.pre_visit_summaries), 0, 'another portal user cannot read the summary');
-SELECT tests.throws(format($$ SELECT public.save_pre_visit_summary(%L, 'I also have a headache', '{"chief_concern":"Headache","symptoms":[],"questions":[]}'::jsonb, true) $$, :'appt'),
+SELECT tests.throws(format($$ SELECT public.save_pre_visit_summary(%L, 'I also have a headache', '{"chief_concern":"Headache","symptoms":[],"duration":"Not provided","severity":"Not provided","relevant_history":"Not provided","current_medications":"Not provided","allergies":"Not provided","questions":[],"additional_notes":"Not provided"}'::jsonb, true) $$, :'appt'),
   'NOT_ALLOWED', 'another portal user cannot write to this appointment');
 
 SELECT tests.login(:'portal_user');
@@ -67,6 +67,6 @@ SELECT tests.ok((SELECT count(*) = 1 FROM public.audit_events WHERE target_table
   AND metadata::text NOT LIKE '%Headache for four days%'), 'audit events contain no patient concerns text');
 
 SELECT tests.anon();
-SELECT tests.is((SELECT count(*)::int FROM public.pre_visit_summaries), 0, 'anonymous users read no summaries');
+SELECT tests.throws($$ SELECT count(*) FROM public.pre_visit_summaries $$, 'permission denied', 'anonymous users cannot read summaries');
 SELECT tests.throws(format($$ SELECT public.save_pre_visit_summary(%L, 'Headache for three days', '{}'::jsonb, true) $$, :'appt'),
   'permission denied', 'anonymous users cannot call the save function');
