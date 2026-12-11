@@ -54,6 +54,15 @@ Open the printed URL, e.g. `http://localhost:8080`.
 - **Tailwind CSS** configuration: `tailwind.config.ts`  
   - Custom theme and shadcn-ui integration.
 
+### Lovable setup
+
+This project uses Vite, React, Tailwind CSS, and the Supabase JavaScript client.
+In Lovable, set `VITE_SUPABASE_URL` to the self-hosted Supabase API URL and
+`VITE_SUPABASE_ANON_KEY` to its public anonymous key in the project's
+environment settings. The app displays a setup screen if either value is
+missing or the URL is invalid. Never put a service-role key in a `VITE_`
+variable; browser variables are included in the client bundle.
+
 ---
 
 ## Folder Structure (high level)

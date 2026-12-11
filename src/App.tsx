@@ -29,6 +29,9 @@ const App = () => (
             The Supabase connection is missing. Ask the site administrator to configure
             VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then reload this page.
           </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Use the public anonymous key. Never put a service-role key in a VITE_ variable.
+          </p>
         </section>
       </main>
     ) : (
