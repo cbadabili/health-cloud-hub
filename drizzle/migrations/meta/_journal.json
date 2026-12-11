@@ -92,6 +92,20 @@
       "when": 1797007126258,
       "tag": "0012_harden_has_role_and_icd10",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797008284248,
+      "tag": "0013_pre_visit_summaries",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797008323470,
+      "tag": "0014_pre_visit_summary_performance",
+      "breakpoints": true
     }
   ]
 }

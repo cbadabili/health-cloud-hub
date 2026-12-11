@@ -1,12 +1,12 @@
-# Public website design refresh
+# AI pre-visit summaries
 
-- [x] Audit the current public pages, mobile navigation and shared design tokens.
-- [x] Establish a distinctive visual system and responsive homepage hero.
-- [x] Refresh features, onboarding, audience and pricing sections.
-- [x] Align privacy, terms, footer and page-not-found screens with the new system.
-- [x] Check keyboard navigation and every public call to action.
-- [x] Verify desktop, mobile, tablet, light and dark layouts in the browser.
-- [x] Run frontend tests, type checking and linting; inspect the latest build result.
-- [x] Commit the completed design refresh.
+- [ ] Inspect the patient preparation flow, appointment access rules and existing backend functions.
+- [ ] Set up the current AI Gateway SDK and generate types for the workspace default text model.
+- [ ] Add secure storage and access rules for patient-owned pre-visit summaries.
+- [ ] Build the patient concern form, structured AI generation, review and sharing experience.
+- [ ] Make shared summaries available to the appointment's authorised care team.
+- [ ] Test generation success, validation, failure recovery and unauthorised access.
+- [ ] Verify the patient flow in the browser and check mobile, dark mode, tests, types and lint.
+- [ ] Commit the completed feature.
 
-Scope: public website only. Keep portal workflows, authentication, database and pricing values unchanged.
+The patient reviews the summary before sharing. Keep medical advice out of the output: organise only what the patient reports.

@@ -25,6 +25,8 @@ PAIRS=(
   "0010_encounters.sql|20261211090000-encounters.sql|encounters.sql"
   "0011_billing.sql|20261212090000-billing.sql|"
   "0012_harden_has_role_and_icd10.sql|20261213090000-harden-has-role-and-icd10.sql|"
+  "0013_pre_visit_summaries.sql||20261211170000-pre-visit-summaries.sql"
+  "0014_pre_visit_summary_performance.sql||20261211173000-pre-visit-summary-performance.sql"
 )
 # Superseded early migrations that Lovable Cloud never needed.
 SKIPPED_SOURCES=(
@@ -44,8 +46,15 @@ strip_bucket_note() { grep -v '^-- Bucket created with the Lovable Cloud storage
 declare -A mapped_drizzle mapped_source
 for pair in "${PAIRS[@]}"; do
   IFS='|' read -r dz src adapted <<<"$pair"
-  mapped_drizzle[$dz]=1; mapped_source[$src]=1
+  mapped_drizzle[$dz]=1
+  [[ -n $src ]] && mapped_source[$src]=1
   [[ -f $D/$dz ]] || { bad "$D/$dz is listed but missing"; continue; }
+  # An empty source marks a Cloud-first migration whose canonical SQL is in cloud-adapted.
+  if [[ -z $src ]]; then
+    [[ -n $adapted && -f $A/$adapted ]] || { bad "$D/$dz has no cloud-adapted source"; continue; }
+    cmp -s "$D/$dz" "$A/$adapted" || bad "$D/$dz differs from $A/$adapted"
+    continue
+  fi
   [[ -f $S/$src ]] || { bad "$S/$src is listed but missing"; continue; }
   if [[ -z $adapted ]]; then
     cmp -s "$D/$dz" "$S/$src" || bad "$D/$dz differs from $S/$src"

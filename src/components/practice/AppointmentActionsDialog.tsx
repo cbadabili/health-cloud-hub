@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/db";
 import type { Database } from "@/integrations/database.types";
 import { formatDateTime, formatTime, todayIn, zonedTimeToDate } from "@/lib/locale";
 import { practiceErrorMessage } from "@/lib/practice";
+import PreVisitSummaryDetails from "@/components/patient/PreVisitSummaryDetails";
+import { parsePreVisitSummary } from "@/lib/preVisitSummary";
 
 type Appointment = Database["public"]["Functions"]["practice_diary"]["Returns"][number];
 type Room = Pick<Database["public"]["Tables"]["rooms"]["Row"], "id" | "name" | "exclusive">;
@@ -53,6 +55,8 @@ const AppointmentActionsDialog = ({ appointment, practiceId, timezone, open, onO
   const [cancelReason, setCancelReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preVisit, setPreVisit] = useState<Pick<Database["public"]["Tables"]["pre_visit_summaries"]["Row"], "summary" | "shared_at"> | null>(null);
+  const [preVisitLoading, setPreVisitLoading] = useState(false);
   const isBooked = appointment?.status === "booked";
 
   useEffect(() => {
@@ -72,6 +76,25 @@ const AppointmentActionsDialog = ({ appointment, practiceId, timezone, open, onO
       .order("name")
       .then(({ data }) => setRooms(data ?? []));
   }, [open, appointment, practiceId, timezone]);
+
+  useEffect(() => {
+    if (!open || !appointment) return;
+    let cancelled = false;
+    setPreVisit(null);
+    setPreVisitLoading(true);
+    supabase.from("pre_visit_summaries")
+      .select("summary, shared_at")
+      .eq("appointment_id", appointment.id)
+      .eq("status", "shared")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) {
+          setPreVisit(data ?? null);
+          setPreVisitLoading(false);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [open, appointment]);
 
   if (!appointment) return null;
 
@@ -120,7 +143,7 @@ const AppointmentActionsDialog = ({ appointment, practiceId, timezone, open, onO
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{appointment.patient_name}</DialogTitle>
           <DialogDescription>
@@ -133,6 +156,14 @@ const AppointmentActionsDialog = ({ appointment, practiceId, timezone, open, onO
             <span className="text-sm text-muted-foreground">{appointment.appointment_type === "telehealth" ? "Telehealth" : "In person"}</span>
           </div>
           {appointment.reason_for_visit && <p className="text-sm">Reason: {appointment.reason_for_visit}</p>}
+
+          {preVisitLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Loading pre-visit summary" />}
+          {preVisit && parsePreVisitSummary(preVisit.summary) && (
+            <section className="rounded-lg border border-primary/20 bg-accent/30 p-4" aria-label="Shared pre-visit summary">
+              <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
+              <PreVisitSummaryDetails summary={parsePreVisitSummary(preVisit.summary)!} sharedAt={preVisit.shared_at} timezone={timezone} />
+            </section>
+          )}
 
           {isBooked && (
             <form className="space-y-3 rounded-lg border border-border p-3" onSubmit={reschedule}>

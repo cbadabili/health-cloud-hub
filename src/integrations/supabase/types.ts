@@ -1559,6 +1559,81 @@ export type Database = {
           },
         ]
       }
+      pre_visit_summaries: {
+        Row: {
+          appointment_id: string
+          concerns: string
+          created_at: string
+          created_by: string
+          id: string
+          patient_id: string
+          practice_id: string
+          shared_at: string | null
+          site_id: string
+          status: string
+          summary: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          concerns: string
+          created_at?: string
+          created_by: string
+          id?: string
+          patient_id: string
+          practice_id: string
+          shared_at?: string | null
+          site_id: string
+          status?: string
+          summary: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string
+          concerns?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          patient_id?: string
+          practice_id?: string
+          shared_at?: string | null
+          site_id?: string
+          status?: string
+          summary?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pre_visit_summaries_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pre_visit_summaries_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pre_visit_summaries_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pre_visit_summaries_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prescriptions: {
         Row: {
           created_at: string
@@ -2491,6 +2566,34 @@ export type Database = {
       revoke_invitation: {
         Args: { _invitation_id: string }
         Returns: undefined
+      }
+      save_pre_visit_summary: {
+        Args: {
+          _appointment_id: string
+          _concerns: string
+          _share?: boolean
+          _summary: Json
+        }
+        Returns: {
+          appointment_id: string
+          concerns: string
+          created_at: string
+          created_by: string
+          id: string
+          patient_id: string
+          practice_id: string
+          shared_at: string | null
+          site_id: string
+          status: string
+          summary: NonNullable<Json>
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pre_visit_summaries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       search_icd10: {
         Args: { _limit?: number; _query: string }

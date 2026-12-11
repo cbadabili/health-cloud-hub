@@ -15,6 +15,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIGRATIONS="$ROOT/supabase/migrations"
+# New Lovable Cloud migrations also have a cloud-adapted source copy. Keep the
+# scratch database in step with Cloud without replaying older adapted copies.
+EXTRA_MIGRATIONS=(
+  "$ROOT/supabase/cloud-adapted/20261211170000-pre-visit-summaries.sql"
+  "$ROOT/supabase/cloud-adapted/20261211173000-pre-visit-summary-performance.sql"
+)
 TESTS="$ROOT/supabase/tests"
 TEMPLATE="cch_test_template"
 FILTER="${1:-}"
@@ -32,7 +38,7 @@ createdb "$TEMPLATE"
 psql_strict -d "$TEMPLATE" -f "$TESTS/setup/00_supabase_stubs.sql"
 
 passed=0
-for migration in $(ls "$MIGRATIONS"/*.sql | sort); do
+for migration in $(ls "$MIGRATIONS"/*.sql | sort) "${EXTRA_MIGRATIONS[@]}"; do
   name="$(basename "$migration")"
   before_fixture="$TESTS/migrations/${name%.sql}.before.sql"
   after_fixture="$TESTS/migrations/${name%.sql}.after.sql"

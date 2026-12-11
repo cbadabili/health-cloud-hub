@@ -3,13 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
-import { Calendar, Clock, FileText, Pill, DollarSign, User, Home, LogOut, Video } from "lucide-react";
+import { Calendar, ClipboardList, Clock, FileText, Pill, DollarSign, User, Home, LogOut, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppointmentBooking from "@/components/patient/AppointmentBooking";
 import MedicalRecords from "@/components/patient/MedicalRecords";
 import PaymentHistory from "@/components/patient/PaymentHistory";
 import TelehealthAccess from "@/components/patient/TelehealthAccess";
+import PreVisitSummaryBuilder from "@/components/patient/PreVisitSummaryBuilder";
 import { supabase } from "@/integrations/db";
 import type { Database } from "@/integrations/database.types";
 import { formatDate, formatTime } from "@/lib/locale";
@@ -192,11 +193,12 @@ const PatientDashboard = () => {
 
       <div className="p-4 sm:p-6">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="flex w-full justify-start overflow-x-auto mb-6 md:grid md:grid-cols-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsList className="flex w-full justify-start overflow-x-auto mb-6 md:grid md:grid-cols-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="appointments">Appointments</TabsTrigger>
             <TabsTrigger value="records">Medical Records</TabsTrigger>
             <TabsTrigger value="payments">Payments</TabsTrigger>
+            <TabsTrigger value="visit-prep">Visit Prep</TabsTrigger>
             <TabsTrigger value="telehealth">Telehealth</TabsTrigger>
           </TabsList>
 
@@ -298,6 +300,10 @@ const PatientDashboard = () => {
                       <DollarSign className="h-6 w-6" aria-hidden="true" />
                       Pay Bills
                     </Button>
+                    <Button className="h-20 flex flex-col gap-2" variant="outline" onClick={() => setActiveTab("visit-prep")}>
+                      <ClipboardList className="h-6 w-6" aria-hidden="true" />
+                      Prepare for Visit
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -307,6 +313,7 @@ const PatientDashboard = () => {
           <TabsContent value="appointments"><AppointmentBooking /></TabsContent>
           <TabsContent value="records"><MedicalRecords /></TabsContent>
           <TabsContent value="payments"><PaymentHistory /></TabsContent>
+          <TabsContent value="visit-prep"><PreVisitSummaryBuilder onBookAppointment={() => setActiveTab("appointments")} /></TabsContent>
           <TabsContent value="telehealth"><TelehealthAccess /></TabsContent>
         </Tabs>
       </div>
