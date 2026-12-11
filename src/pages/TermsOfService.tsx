@@ -27,9 +27,9 @@ const EmergencyNotice = () => (
   <div
     role="note"
     aria-label="Not for emergencies"
-    className="flex gap-3 rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-4 text-red-800 dark:text-red-200"
+    className="flex gap-3 rounded-2xl border border-destructive/20 bg-destructive/5 p-4 text-foreground"
   >
-    <Siren className="h-5 w-5 shrink-0 mt-0.5" />
+    <Siren className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
     <p className="text-sm sm:text-base">
       <strong>Clinithetics is not an emergency service.</strong> If you or someone else needs urgent medical
       help, call your local emergency number or go to the nearest emergency unit. Don't use bookings, messages or

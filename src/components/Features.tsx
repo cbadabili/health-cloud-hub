@@ -1,135 +1,120 @@
-import { Card } from "@/components/ui/card";
-import { Link } from "react-router-dom";
-import { 
-  Calendar, 
-  FileText, 
-  CreditCard, 
-  Video, 
-  Shield, 
-  Clock,
-  Users,
+import {
+  ArrowUpRight,
+  BarChart3,
+  CalendarDays,
+  Clock3,
+  CreditCard,
+  FileText,
   Pill,
-  BarChart3
+  ShieldCheck,
+  Users,
+  Video,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+
+const features = [
+  {
+    icon: CalendarDays,
+    title: "Smart scheduling",
+    description: "Keep appointments, availability and daily schedules clear for your whole practice.",
+    route: "/dashboard",
+  },
+  {
+    icon: FileText,
+    title: "Complete EMR/EHR",
+    description: "Bring consultation notes, medical history and treatment plans into one living patient record.",
+    route: "/dashboard",
+  },
+  {
+    icon: CreditCard,
+    title: "Intelligent billing",
+    description: "Create invoices, follow payments and prepare the documents needed for external PMB claims.",
+    route: "/dashboard",
+  },
+  {
+    icon: Video,
+    title: "Telehealth",
+    description: "Coordinate virtual consultations alongside the patient record, notes and follow-up care.",
+    route: "/dashboard",
+  },
+  {
+    icon: Pill,
+    title: "Digital prescriptions",
+    description: "Create prescriptions from the consultation and share them securely with your patient.",
+    route: "/dashboard",
+  },
+  {
+    icon: BarChart3,
+    title: "Practice insight",
+    description: "Understand appointment activity, revenue and performance with clear operational reports.",
+    route: "/dashboard",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Privacy by design",
+    description: "Role-based access and encrypted connections support your POPIA and DPA responsibilities.",
+    route: "/privacy#security",
+  },
+  {
+    icon: Users,
+    title: "A place for every role",
+    description: "Focused experiences for doctors, patients, practice managers and administrators.",
+    route: "/#who-its-for",
+  },
+  {
+    icon: Clock3,
+    title: "Support when you need it",
+    description: "Get help from a team that understands the daily realities of running a practice.",
+    route: "mailto:support@clinithetics.com",
+  },
+];
 
 const Features = () => {
-  const features = [
-    {
-      icon: Calendar,
-      title: "Smart Scheduling",
-      description: "Automated appointment booking with conflict detection and patient reminders.",
-      color: "bg-medical-light-blue",
-      iconColor: "text-medical-blue",
-      route: "/dashboard"
-    },
-    {
-      icon: FileText,
-      title: "Complete EMR/EHR",
-      description: "Digital patient records with real-time updates and seamless data integration.",
-      color: "bg-medical-light-green",
-      iconColor: "text-medical-green",
-      route: "/dashboard"
-    },
-    {
-      icon: CreditCard,
-      title: "Intelligent Billing",
-      description: "Automated invoicing with PMB claims processing and payment tracking.",
-      color: "bg-medical-light-blue",
-      iconColor: "text-medical-blue",
-      route: "/dashboard"
-    },
-    {
-      icon: Video,
-      title: "Telehealth Platform",
-      description: "Secure video consultations with integrated note-taking and prescriptions.",
-      color: "bg-medical-light-green",
-      iconColor: "text-medical-green",
-      route: "/dashboard"
-    },
-    {
-      icon: Pill,
-      title: "Digital Prescriptions",
-      description: "Create and send secure digital prescriptions directly to patients.",
-      color: "bg-medical-light-blue",
-      iconColor: "text-medical-blue",
-      route: "/dashboard"
-    },
-    {
-      icon: BarChart3,
-      title: "Analytics & Reports",
-      description: "Comprehensive practice insights with revenue and performance analytics.",
-      color: "bg-medical-light-green",
-      iconColor: "text-medical-green",
-      route: "/dashboard"
-    },
-    {
-      icon: Shield,
-      title: "POPIA & DPA Ready",
-      description: "Built around POPIA and DPA data-protection principles, with encrypted connections and role-based access.",
-      color: "bg-medical-light-blue",
-      iconColor: "text-medical-blue",
-      route: "/auth"
-    },
-    {
-      icon: Users,
-      title: "Multi-Role Access",
-      description: "Separate dashboards for doctors, patients, and administrators.",
-      color: "bg-medical-light-green",
-      iconColor: "text-medical-green",
-      route: "/dashboard"
-    },
-    {
-      icon: Clock,
-      title: "24/7 Support",
-      description: "Round-the-clock technical support and system monitoring.",
-      color: "bg-medical-light-blue",
-      iconColor: "text-medical-blue",
-      route: "mailto:support@clinithetics.com"
-    }
-  ];
-
   return (
-    <section id="features" className="py-20 bg-background">
-      <div className="container mx-auto px-4">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl lg:text-5xl font-bold text-medical-dark mb-6">
-            Everything You Need in One Platform
-          </h2>
-          <p className="text-xl text-medical-gray max-w-3xl mx-auto">
-            Comprehensive healthcare management tools designed to streamline your practice 
-            and enhance patient care.
+    <section id="features" className="bg-background py-20 sm:py-24 lg:py-28">
+      <div className="container">
+        <div className="mb-12 grid gap-6 lg:grid-cols-[1fr_0.7fr] lg:items-end">
+          <div>
+            <p className="mb-4 text-xs font-extrabold uppercase tracking-[0.2em] text-primary">One connected workspace</p>
+            <h2 className="max-w-2xl text-balance text-3xl font-extrabold leading-tight tracking-[-0.045em] text-foreground sm:text-5xl">
+              Everything your practice needs.{" "}
+              <span className="font-display font-normal italic tracking-normal text-primary">Beautifully organised.</span>
+            </h2>
+          </div>
+          <p className="max-w-lg text-base leading-7 text-muted-foreground lg:justify-self-end">
+            Less switching between tools. Fewer loose ends. Every feature is designed to make the next
+            step in care feel obvious.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {features.map((feature, index) => {
-            const CardContent = (
-              <Card 
-                className="p-6 border border-border hover:shadow-card transition-all duration-300 hover:transform hover:scale-105 bg-gradient-card cursor-pointer h-full"
-              >
-                <div className={`p-3 ${feature.color} rounded-xl w-fit mb-4`}>
-                  <feature.icon className={`h-6 w-6 ${feature.iconColor}`} />
+            const content = (
+              <div className="group relative flex h-full min-h-64 flex-col overflow-hidden rounded-[26px] border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-card sm:p-7">
+                <div className="flex items-start justify-between">
+                  <div className={index % 3 === 1 ? "rounded-2xl bg-accent p-3 text-accent-foreground" : "rounded-2xl bg-secondary p-3 text-primary"}>
+                    <feature.icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+                  </div>
+                  <span className="text-xs font-bold tabular-nums text-muted-foreground/70">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                 </div>
-                <h3 className="text-xl font-semibold text-medical-dark mb-3">
-                  {feature.title}
-                </h3>
-                <p className="text-medical-gray leading-relaxed">
-                  {feature.description}
-                </p>
-              </Card>
+                <h3 className="mt-7 text-xl font-extrabold tracking-[-0.03em] text-foreground">{feature.title}</h3>
+                <p className="mt-3 flex-1 text-sm leading-6 text-muted-foreground">{feature.description}</p>
+                <div className="mt-6 flex items-center justify-between text-xs font-bold text-primary">
+                  <span>{feature.route.startsWith("mailto:") ? "Contact support" : "Explore feature"}</span>
+                  <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1" aria-hidden="true" />
+                </div>
+              </div>
             );
 
-            if (feature.route.startsWith('mailto:')) {
-              return (
-                <a key={index} href={feature.route} className="block h-full">
-                  {CardContent}
-                </a>
-              );
-            }
-
-            return (
-              <Link key={index} to={feature.route} className="block h-full">
-                {CardContent}
+            return feature.route.startsWith("mailto:") ? (
+              <a key={feature.title} href={feature.route} className="block h-full rounded-[26px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                {content}
+              </a>
+            ) : (
+              <Link key={feature.title} to={feature.route} className="block h-full rounded-[26px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                {content}
               </Link>
             );
           })}
