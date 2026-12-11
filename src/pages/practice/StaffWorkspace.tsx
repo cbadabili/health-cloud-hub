@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, CalendarDays, FileText, ListChecks, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
+import { Calendar, CalendarDays, ClipboardList, Receipt, FileText, ListChecks, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,6 +14,9 @@ import AuditLog from "@/components/practice/admin/AuditLog";
 import AvailabilityAdmin from "@/components/practice/admin/AvailabilityAdmin";
 import Diary from "@/components/practice/Diary";
 import TodayQueue from "@/components/practice/TodayQueue";
+import EncounterList from "@/components/practice/encounters/EncounterList";
+import BillingWorkspace from "@/components/practice/billing/BillingWorkspace";
+import { BILLING_ROLES } from "@/lib/billing";
 import AppointmentScheduler from "@/components/doctor/AppointmentScheduler";
 import PatientRecords from "@/components/doctor/PatientRecords";
 import PrescriptionManager from "@/components/doctor/PrescriptionManager";
@@ -38,18 +41,24 @@ const StaffWorkspace = () => {
     }
     // Clinicians use their own records; nurses without a provider can read the
     // practice's clinical records through the existing RLS policies.
+    if (current?.provider_id || current?.roles.includes("nurse")) {
+      t.push({ id: "consultations", label: "Consultations", icon: ClipboardList });
+    }
     if (current?.provider_id) {
       t.push(
         { id: "appointments", label: "My appointments", icon: Calendar },
-        { id: "records", label: "Notes", icon: FileText },
+        { id: "records", label: "Earlier notes", icon: FileText },
         { id: "prescriptions", label: "Prescriptions", icon: Pill },
         { id: "telehealth", label: "Telehealth", icon: Video },
       );
     } else if (current?.roles.includes("nurse")) {
       t.push(
-        { id: "records", label: "Notes", icon: FileText },
+        { id: "records", label: "Earlier notes", icon: FileText },
         { id: "prescriptions", label: "Prescriptions", icon: Pill },
       );
+    }
+    if (hasRole(...BILLING_ROLES)) {
+      t.push({ id: "billing", label: "Billing", icon: Receipt });
     }
     if (hasRole("owner", "manager")) {
       t.push(
@@ -133,8 +142,14 @@ const StaffWorkspace = () => {
                 <TabsContent value="today"><TodayQueue /></TabsContent>
               </>
             )}
+            {hasRole(...BILLING_ROLES) && (
+              <TabsContent value="billing"><BillingWorkspace /></TabsContent>
+            )}
             {(current.provider_id || current.roles.includes("nurse")) && (
               <>
+                <TabsContent value="consultations">
+                  <EncounterList />
+                </TabsContent>
                 {current.provider_id && (
                   <TabsContent value="appointments">
                     <AppointmentScheduler />

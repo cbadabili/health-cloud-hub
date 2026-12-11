@@ -106,7 +106,7 @@ SELECT tests.logout();
 INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, ends_at, appointment_type)
   VALUES (:'pb', :'site_b', :'pat_b', :'provider_b', now() + interval '1 day', now() + interval '1 day 30 minutes', 'in_person');
 INSERT INTO public.medical_records (practice_id, patient_id, provider_id, diagnosis) VALUES (:'pb', :'pat_b', :'provider_b', 'B diagnosis');
-INSERT INTO public.invoices (practice_id, patient_id, provider_id, invoice_number, amount) VALUES (:'pb', :'pat_b', :'provider_b', 'B-1', 500);
+INSERT INTO public.invoices (practice_id, patient_id, provider_id, invoice_number, amount, status) VALUES (:'pb', :'pat_b', :'provider_b', 'B-1', 500, 'issued');
 
 -- Practice A clinical data at two sites.
 INSERT INTO public.appointments (practice_id, site_id, patient_id, provider_id, appointment_date, ends_at, appointment_type)
@@ -132,7 +132,10 @@ SELECT tests.throws(format($f$ INSERT INTO public.medical_records (practice_id, 
   :'pa', :'pat_a', :'provider_unverified'), 'row-level security', 'a clinician cannot write a record as another provider');
 SELECT tests.throws(format($f$ INSERT INTO public.medical_records (practice_id, patient_id, provider_id, diagnosis) VALUES (%L, %L, %L, 'x') $f$,
   :'pb', :'pat_b', :'provider_b'), 'row-level security|CROSS_PRACTICE', 'a clinician cannot write into another practice');
-INSERT INTO public.invoices (practice_id, site_id, patient_id, provider_id, invoice_number, amount) VALUES (:'pa', :'site_a1', :'pat_a', :'provider_a', 'A-1', 450);
+-- Since Increment 4, invoices are created through create_invoice; insert directly as the database owner.
+SELECT tests.logout();
+INSERT INTO public.invoices (practice_id, site_id, patient_id, provider_id, invoice_number, amount, status) VALUES (:'pa', :'site_a1', :'pat_a', :'provider_a', 'A-1', 450, 'issued');
+SELECT tests.login(:'owner_a', 'aal2');
 SELECT tests.is((SELECT currency::text FROM public.invoices), 'BWP', 'invoices default to the practice currency');
 
 SELECT tests.login(:'clin_unverified', 'aal2');
