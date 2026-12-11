@@ -9,12 +9,35 @@
 #   uses (auth, rest, storage). Studio, pg-meta and functions are never public.
 # - Two-step sign-in (TOTP) is switched on in the Auth service.
 # - Auth email limits fit a clinic pilot, and passwords need 12+ characters.
+# - Every finished write-ahead log (WAL) file is copied to ./volumes/pitr/wal
+#   (at least once a minute) for point-in-time recovery; pitr.sh ships the
+#   copies to Azure. See pitr.sh and restore-to-time.sh.
 # - Edge functions are switched off: the app doesn't use them, and the runtime
 #   downloads code from the internet when it boots. Re-enable only with a reason.
 #
 # Needs Docker Compose v2.24+ for the !override tag.
 
 services:
+  db:
+    # Upstream's command plus WAL archiving. archive_command copies each file
+    # under a temporary name, flushes it to disk and renames it, so pitr.sh
+    # never uploads half a file. A file already archived with the same content
+    # counts as done (Postgres may retry after a crash).
+    command: !override
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - log_min_messages=fatal
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=60
+      - -c
+      - "archive_command=if [ -f /wal-archive/%f ]; then cmp -s %p /wal-archive/%f; else cp %p /wal-archive/%f.part && sync /wal-archive/%f.part && mv /wal-archive/%f.part /wal-archive/%f; fi"
+    volumes:
+      - ./volumes/pitr/wal:/wal-archive:Z
+
   api-gw:
     ports: !override
       - "127.0.0.1:${API_GW_HTTP_PORT:-8000}:8000/tcp"

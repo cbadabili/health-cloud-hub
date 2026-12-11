@@ -6,6 +6,11 @@
 #   logs           the last set-up log and recent container status
 #   backup-now     run the nightly backup immediately
 #   restore-drill  restore the newest backup into a temporary database and compare
+#   pitr-status    point-in-time recovery: newest base backup and WAL, archive failures
+#   restore-to-time "<time>" [--from-azure]
+#                  rebuild the database as it was at <time> in a separate copy
+#                  (e.g. "2026-12-11 14:05:00+02"); the live database is not touched
+#   restore-stop   remove that copy
 #   smoke          (staging only) end-to-end test: sign-up, two-step sign-in, practice, patient
 #   studio         how to open Supabase Studio (the database admin) privately
 #   email-setup    (founder, in Cloud Shell) create the email login; then re-run deploy.sh
@@ -41,6 +46,19 @@ case "$CMD" in
   restore-drill)
     run_on_vm "export HOME=/root; STACK_DIR=$STACK ENV_NAME=$ENV_NAME STORAGE_ACCOUNT=$(storage) bash $SERVER/restore-drill.sh"
     ;;
+  pitr-status)
+    run_on_vm "STACK_DIR=$STACK ENV_NAME=$ENV_NAME bash $SERVER/pitr.sh status; systemctl list-timers 'clinithetics-*' --no-pager"
+    ;;
+  restore-to-time)
+    when=${3:?Give the time, e.g. ops.sh $ENV_NAME restore-to-time "2026-12-11 14:05:00+02"}
+    case "$when" in *[\'\"\$\`\\]*) echo "The time can't contain quotes or backslashes." >&2; exit 1 ;; esac
+    from=${4:-}
+    case "$from" in ""|--from-azure) ;; *) echo "The only option is --from-azure." >&2; exit 1 ;; esac
+    run_on_vm "export HOME=/root; STACK_DIR=$STACK ENV_NAME=$ENV_NAME STORAGE_ACCOUNT=$(storage) bash $SERVER/restore-to-time.sh '$when' $from 2>&1 | tail -n 40"
+    ;;
+  restore-stop)
+    run_on_vm "STACK_DIR=$STACK ENV_NAME=$ENV_NAME bash $SERVER/restore-to-time.sh --stop"
+    ;;
   smoke)
     [ "$ENV_NAME" = staging ] || { echo "The smoke test writes test data, so it only runs on staging." >&2; exit 1; }
     v=$(vault)
@@ -71,5 +89,5 @@ Studio (the database admin) is never exposed to the internet. To open it:
   4. Remove SSH_SOURCE_CIDR again afterwards.
 HELP
     ;;
-  *) sed -n '2,11p' "$0"; exit 1 ;;
+  *) sed -n '2,16p' "$0"; exit 1 ;;
 esac

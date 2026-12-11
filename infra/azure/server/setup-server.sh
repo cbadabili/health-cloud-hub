@@ -212,6 +212,9 @@ rm -f "$tmp_env"
 install -m 644 "$SERVER_DIR/docker-compose.clinithetics.yml" "$STACK_DIR/docker-compose.clinithetics.yml"
 install -m 644 "$SERVER_DIR/Caddyfile" "$STACK_DIR/Caddyfile"
 mkdir -p "$STACK_DIR/volumes/caddy/data" "$STACK_DIR/volumes/caddy/config"
+# Postgres copies its write-ahead log here (point-in-time recovery, see pitr.sh).
+mkdir -p "$STACK_DIR/volumes/pitr/wal" "$STACK_DIR/volumes/pitr/base"
+chmod 700 "$STACK_DIR/volumes/pitr"
 
 # --- Start ------------------------------------------------------------------------
 cd "$STACK_DIR"
@@ -228,6 +231,11 @@ for attempt in 1 2 3; do
   echo "Download failed (attempt $attempt); retrying in $((attempt * 30)) seconds."
   sleep $((attempt * 30))
 done
+
+# The WAL archive folder must belong to the postgres user inside the db image
+# before Postgres starts, or archiving fails (and retries) until it does.
+db_image=$(docker compose config --images | grep -m1 '^supabase/postgres:') || die "No supabase/postgres image in the Compose files."
+chown "$(docker run --rm --entrypoint id "$db_image" -u postgres):$(docker run --rm --entrypoint id "$db_image" -g postgres)" "$STACK_DIR/volumes/pitr/wal"
 
 log "Starting the stack"
 docker compose up -d --remove-orphans
@@ -290,6 +298,57 @@ UNIT
   systemctl enable --now clinithetics-backup.timer
 else
   echo "Skipping the backup timer (no STORAGE_ACCOUNT or no systemd)."
+fi
+
+# --- Point-in-time recovery -------------------------------------------------------------
+if [ -n "$STORAGE_ACCOUNT" ] && command -v systemctl >/dev/null; then
+  log "Installing the point-in-time recovery timers (WAL every 5 minutes, base backup daily)"
+  for job in ship base; do
+    cat > /etc/systemd/system/clinithetics-pitr-$job.service <<UNIT
+[Unit]
+Description=Clinithetics point-in-time recovery: $job
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=STACK_DIR=$STACK_DIR
+Environment=STORAGE_ACCOUNT=$STORAGE_ACCOUNT
+Environment=ENV_NAME=$ENV_NAME
+ExecStart=/bin/bash $SERVER_DIR/pitr.sh $job
+UNIT
+  done
+  cat > /etc/systemd/system/clinithetics-pitr-ship.timer <<UNIT
+[Unit]
+Description=Ship Clinithetics WAL files to Azure every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+UNIT
+  cat > /etc/systemd/system/clinithetics-pitr-base.timer <<UNIT
+[Unit]
+Description=Take the Clinithetics base backup every night at 02:15 South African time
+
+[Timer]
+OnCalendar=*-*-* 00:15:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now clinithetics-pitr-ship.timer clinithetics-pitr-base.timer
+  # Recovery needs a base backup to replay from; take the first one now.
+  if [ -z "$(find "$STACK_DIR/volumes/pitr/base" -mindepth 1 -maxdepth 1 -type d -name '*Z' 2>/dev/null)" ]; then
+    systemctl start --no-block clinithetics-pitr-base.service
+  fi
+else
+  echo "Skipping the point-in-time recovery timers (no STORAGE_ACCOUNT or no systemd); WAL is still archived locally."
 fi
 
 # --- Summary ------------------------------------------------------------------------

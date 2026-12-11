@@ -1,338 +1,152 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useCallback, useEffect, useState } from "react";
+import { AlertCircle, Loader2, Printer, Receipt } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Receipt, DollarSign, Calendar, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { errorMessage } from "@/lib/errors";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import type { Database } from "@/integrations/supabase/types";
-import { formatCalendarDate, formatDate, formatMoney, type CurrencyCode } from "@/lib/locale";
-import { doctorName, myPortalPatientIds } from "@/lib/booking";
-
-interface Invoice {
-  id: string;
-  provider_id: string;
-  amount: number;
-  currency: CurrencyCode | null;
-  due_date: string | null;
-  paid_date: string | null;
-  status: string;
-  invoice_number: string;
-  description: string | null;
-  created_at: string;
-  provider?: BookableProvider;
-}
-
-type BookableProvider = Database["public"]["Functions"]["my_portal_provider_details"]["Returns"][number];
+import { formatDate, formatMoney, type CurrencyCode } from "@/lib/locale";
+import { statusBadgeClass, statusLabel, type InvoiceDetails, type PortalInvoice } from "@/lib/billing";
+import { usePrintSheet } from "@/components/practice/encounters/PrintSheet";
+import { InvoicePrint } from "@/components/practice/billing/BillingPrint";
 
 /** Totals per currency, e.g. "P 450.00 + R 200.00" (a patient may be seen in both countries). */
-const sumByCurrency = (list: Invoice[]) => {
+const sumByCurrency = (list: PortalInvoice[], pick: (inv: PortalInvoice) => number) => {
   const totals = new Map<CurrencyCode, number>();
   for (const inv of list) {
     const cur = inv.currency ?? "BWP";
-    totals.set(cur, (totals.get(cur) ?? 0) + Number(inv.amount));
+    totals.set(cur, (totals.get(cur) ?? 0) + Number(pick(inv)));
   }
   if (totals.size === 0) return formatMoney(0, "BWP");
   return [...totals].map(([cur, amt]) => formatMoney(amt, cur)).join(" + ");
 };
 
+/** The portal's invoices: issued ones only, with what is still owed. */
 const PaymentHistory = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const { print, sheet } = usePrintSheet();
+  const [invoices, setInvoices] = useState<PortalInvoice[]>([]);
   const [loading, setLoading] = useState(true);
+  const [printing, setPrinting] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase.rpc("my_invoices");
+    if (error) toast({ variant: "destructive", title: "Error fetching invoices", description: errorMessage(error) });
+    setInvoices(data ?? []);
+    setLoading(false);
+  }, [toast]);
 
   useEffect(() => {
-    if (user) {
-      fetchInvoices();
+    if (user) void load();
+  }, [user, load]);
+
+  const printInvoice = async (id: string) => {
+    setPrinting(id);
+    const { data, error } = await supabase.rpc("invoice_print_details", { _invoice_id: id });
+    setPrinting(null);
+    if (error || !data) {
+      toast({ variant: "destructive", title: "Couldn't open the invoice", description: errorMessage(error) });
+      return;
     }
-  }, [user]);
-
-  const fetchInvoices = async () => {
-    try {
-      const patientIds = user ? await myPortalPatientIds(user.id) : [];
-      if (patientIds.length === 0) {
-        setInvoices([]);
-        return;
-      }
-      const [{ data, error }, { data: providers }] = await Promise.all([
-        supabase.from('invoices').select('*').in('patient_id', patientIds).order('created_at', { ascending: false }),
-        // Covers every doctor on this patient's records, including ones no longer taking bookings.
-        supabase.rpc('my_portal_provider_details'),
-      ]);
-
-      if (error) throw error;
-
-      const invoicesWithProfiles = (data ?? []).map(inv => ({
-        ...inv,
-        provider: (providers ?? []).find(p => p.provider_id === inv.provider_id),
-      }));
-      
-      setInvoices(invoicesWithProfiles);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error fetching invoices",
-        description: errorMessage(error)
-      });
-    } finally {
-      setLoading(false);
-    }
+    print(<InvoicePrint details={data as unknown as InvoiceDetails} />);
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'paid': return <Badge className="bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300">Paid</Badge>;
-      case 'pending': return <Badge className="bg-yellow-100 dark:bg-yellow-500/15 text-yellow-800 dark:text-yellow-300">Pending</Badge>;
-      case 'overdue': return <Badge className="bg-red-100 dark:bg-red-500/15 text-red-800 dark:text-red-300">Overdue</Badge>;
-      case 'cancelled': return <Badge className="bg-gray-100 dark:bg-muted text-gray-800 dark:text-gray-200">Cancelled</Badge>;
-      default: return <Badge>{status}</Badge>;
-    }
-  };
-
-  const paidInvoices = invoices.filter(inv => inv.status === 'paid');
-  const pendingInvoices = invoices.filter(inv => inv.status === 'pending');
-  const overdueInvoices = invoices.filter(inv => inv.status === 'overdue');
-
-  const totalPaid = sumByCurrency(paidInvoices);
-  const totalOutstanding = sumByCurrency(pendingInvoices);
-  const totalOverdue = sumByCurrency(overdueInvoices);
+  const unpaid = invoices.filter((inv) => inv.status === "issued" || inv.status === "part_paid");
+  const paid = invoices.filter((inv) => inv.status === "paid");
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <Card>
-          <CardContent className="p-6">
-            <div className="text-center">Loading payment history...</div>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardContent className="flex items-center justify-center gap-2 p-6 text-muted-foreground" role="status">
+          <Loader2 className="h-4 w-4 animate-spin" />Loading invoices…
+        </CardContent>
+      </Card>
     );
   }
 
   return (
     <div className="space-y-6">
       <p role="status" className="text-sm text-muted-foreground">
-        Online payment processing and invoice downloads are not available in the portal yet. Contact your practice to pay an outstanding balance or request an invoice copy.
+        Online payment isn't available yet. Pay at your practice's front desk, by card or EFT, or through your medical aid. You can print any invoice below.
       </p>
-      {/* Payment Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-green-600 dark:text-green-400">{totalPaid}</div>
-            <p className="text-sm text-muted-foreground">Total Paid</p>
+            <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400" data-testid="portal-outstanding">{sumByCurrency(unpaid, (i) => i.balance)}</div>
+            <p className="text-sm text-muted-foreground">Still owed</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{totalOutstanding}</div>
-            <p className="text-sm text-muted-foreground">Outstanding</p>
+            <div className="text-2xl font-bold text-green-600 dark:text-green-400">{paid.length}</div>
+            <p className="text-sm text-muted-foreground">Paid invoices</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="text-2xl font-bold text-red-600 dark:text-red-400">{totalOverdue}</div>
-            <p className="text-sm text-muted-foreground">Overdue</p>
-          </CardContent>
-        </Card>
-        <Card>
+        <Card className="col-span-2 md:col-span-1">
           <CardContent className="p-4">
             <div className="text-2xl font-bold">{invoices.length}</div>
-            <p className="text-sm text-muted-foreground">Total Invoices</p>
+            <p className="text-sm text-muted-foreground">All invoices</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Outstanding Bills Alert */}
-      {(pendingInvoices.length > 0 || overdueInvoices.length > 0) && (
-        <Card className="border-yellow-200 dark:border-yellow-500/30 bg-yellow-50 dark:bg-yellow-500/10">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 text-yellow-800 dark:text-yellow-300">
-              <AlertCircle className="h-5 w-5" />
-              <div>
-                <p className="font-medium">Outstanding Payments</p>
-                <p className="text-sm">
-                  You have {pendingInvoices.length + overdueInvoices.length} unpaid invoice(s) 
-                  totaling {sumByCurrency([...pendingInvoices, ...overdueInvoices])}
-                </p>
-              </div>
-            </div>
+      {unpaid.length > 0 && (
+        <Card className="border-yellow-200 bg-yellow-50 dark:border-yellow-500/30 dark:bg-yellow-500/10">
+          <CardContent className="flex items-center gap-2 p-4 text-yellow-800 dark:text-yellow-300">
+            <AlertCircle className="h-5 w-5 shrink-0" />
+            <p className="text-sm">
+              {unpaid.length} invoice{unpaid.length === 1 ? "" : "s"} still to pay: {sumByCurrency(unpaid, (i) => i.balance)}.
+            </p>
           </CardContent>
         </Card>
       )}
 
-      <Tabs defaultValue="all" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="all">All Invoices</TabsTrigger>
-          <TabsTrigger value="pending">Pending ({pendingInvoices.length})</TabsTrigger>
-          <TabsTrigger value="paid">Paid ({paidInvoices.length})</TabsTrigger>
-          {overdueInvoices.length > 0 && (
-            <TabsTrigger value="overdue">Overdue ({overdueInvoices.length})</TabsTrigger>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Receipt className="h-5 w-5" />Invoices</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {invoices.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">No invoices yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {invoices.map((inv) => {
+                const currency = inv.currency ?? "BWP";
+                const owing = inv.status === "issued" || inv.status === "part_paid";
+                return (
+                  <li key={inv.id} className="rounded-lg border border-border p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-semibold">Invoice {inv.invoice_number}</h4>
+                          <Badge className={statusBadgeClass(inv.status)}>{statusLabel(inv.status)}</Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {inv.practice_name}{inv.provider_name ? ` · ${inv.provider_name}` : ""} · {formatDate(inv.issued_at, inv.timezone)}
+                        </p>
+                        <p className="text-sm">
+                          {formatMoney(inv.amount, currency)}
+                          {owing && <span className="font-medium"> · {formatMoney(inv.balance, currency)} still owed</span>}
+                        </p>
+                        {inv.description && <p className="text-sm text-muted-foreground">{inv.description}</p>}
+                      </div>
+                      <Button size="sm" variant="outline" onClick={() => void printInvoice(inv.id)} disabled={printing === inv.id}>
+                        {printing === inv.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Printer className="mr-1 h-4 w-4" />}Print
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </TabsList>
-
-        <TabsContent value="all">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-5 w-5" />
-                All Invoices ({invoices.length})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {invoices.map((invoice) => (
-                  <div key={invoice.id} className="p-4 border rounded-lg">
-                    <div className="flex items-start justify-between">
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-semibold">Invoice #{invoice.invoice_number}</h4>
-                          {getStatusBadge(invoice.status)}
-                        </div>
-                        <div className="text-sm text-muted-foreground space-y-1">
-                          <p>
-                            <strong>Doctor:</strong> {doctorName(invoice.provider?.display_name)}
-                            {invoice.provider?.practice_name && (
-                              <span> • {invoice.provider.practice_name}</span>
-                            )}
-                          </p>
-                          <p><strong>Amount:</strong> {formatMoney(invoice.amount, invoice.currency ?? "BWP")}</p>
-                          <p><strong>Date:</strong> {invoice.provider ? formatDate(invoice.created_at, invoice.provider.timezone) : "Date unavailable"}</p>
-                          {invoice.due_date && (
-                            <p><strong>Due:</strong> {formatCalendarDate(invoice.due_date.slice(0, 10))}</p>
-                          )}
-                          {invoice.paid_date && (
-                            <p><strong>Paid:</strong> {formatCalendarDate(invoice.paid_date.slice(0, 10))}</p>
-                          )}
-                          {invoice.description && (
-                            <p><strong>Description:</strong> {invoice.description}</p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {invoices.length === 0 && (
-                <div className="text-center py-8 text-muted-foreground">
-                  No invoices found
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="pending">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5" />
-                Pending Payments
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {pendingInvoices.map((invoice) => (
-                  <div key={invoice.id} className="p-4 border rounded-lg bg-yellow-50 dark:bg-yellow-500/10">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <h4 className="font-semibold">Invoice #{invoice.invoice_number}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {doctorName(invoice.provider?.display_name)} • {formatMoney(invoice.amount, invoice.currency ?? "BWP")}
-                        </p>
-                        {invoice.due_date && (
-                          <p className="text-sm text-muted-foreground">
-                            Due: {formatCalendarDate(invoice.due_date.slice(0, 10))}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {pendingInvoices.length === 0 && (
-                <div className="text-center py-8 text-muted-foreground">
-                  No pending payments
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="paid">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-5 w-5" />
-                Payment History
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {paidInvoices.map((invoice) => (
-                  <div key={invoice.id} className="p-4 border rounded-lg bg-green-50 dark:bg-green-500/10">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <h4 className="font-semibold">Invoice #{invoice.invoice_number}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {doctorName(invoice.provider?.display_name)} • {formatMoney(invoice.amount, invoice.currency ?? "BWP")}
-                        </p>
-                        {invoice.paid_date && (
-                          <p className="text-sm text-green-700 dark:text-green-300">
-                            Paid: {formatCalendarDate(invoice.paid_date.slice(0, 10))}
-                          </p>
-                        )}
-                      </div>
-                      <Badge className="bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-300">Paid</Badge>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {paidInvoices.length === 0 && (
-                <div className="text-center py-8 text-muted-foreground">
-                  No payment history
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {overdueInvoices.length > 0 && (
-          <TabsContent value="overdue">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AlertCircle className="h-5 w-5" />
-                  Overdue Payments
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {overdueInvoices.map((invoice) => (
-                    <div key={invoice.id} className="p-4 border rounded-lg bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30">
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-1">
-                          <h4 className="font-semibold text-red-800 dark:text-red-300">Invoice #{invoice.invoice_number}</h4>
-                          <p className="text-sm text-red-700 dark:text-red-300">
-                            {doctorName(invoice.provider?.display_name)} • {formatMoney(invoice.amount, invoice.currency ?? "BWP")}
-                          </p>
-                          {invoice.due_date && (
-                            <p className="text-sm text-red-700 dark:text-red-300">
-                              Was due: {formatCalendarDate(invoice.due_date.slice(0, 10))}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
-      </Tabs>
+        </CardContent>
+      </Card>
+      {sheet}
     </div>
   );
 };

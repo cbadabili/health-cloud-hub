@@ -315,7 +315,7 @@ Increments 3 (encounters) and 4 (billing) are built for the pilot; 5–7 are def
 | # | Scope | Notes |
 |---|---|---|
 | 3 | **Encounters:** vitals, allergies, ICD-10 diagnoses, notes with versions/sign/amend, documents, printable prescription/referral | Decide nurse write rights |
-| 4 | **Billing + cashier:** effective-dated tariffs per country/currency, invoice lines with tariff snapshots, idempotency keys, credit notes, payments, allocations, cashier sessions, daily close | `invoices.currency` defaults from the practice |
+| 4 | **Billing + cashier** (built in `20261212090000-billing.sql`): price list, draft → issued invoices with sequential `INV-` numbers, lines that copy code, description and price, idempotency keys, credit notes (`CN-`), payments with receipts (`RC-`) and voids, cashier sessions with counted close, daily summary | Simplified for the pilot: no effective dates on prices (a price change only affects new lines, and old prices are kept on issued invoices); one payment pays one invoice (no allocations across invoices) |
 | 5 | **Claims:** manual claim tracking per invoice line, statuses, deadlines, rejections, exports, scheme catalogue per country | |
 | 6 | **Messaging + tasks:** outbox + worker (a container on the Azure VM, or self-hosted Edge Functions; `pg_cron` in our Postgres), SMS/email per country, reminders, delivery log | Also email staff invitations (today the link is copied by hand) |
 | 7 | **Reports + data:** reports that reconcile to source, import dry-run, cutover reconciliation, portability export | |

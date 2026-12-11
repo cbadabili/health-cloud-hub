@@ -687,6 +687,68 @@ resource alertBackupMissing 'Microsoft.Insights/scheduledQueryRules@2023-12-01' 
   }
 }
 
+// pitr.sh writes "clinithetics-pitr: ship ok" every 5 minutes and "base ok" daily.
+resource alertWalShippingStopped 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+  name: '${name}-wal-shipping-stopped'
+  location: location
+  tags: tags
+  properties: {
+    description: 'Clinithetics ${env}: no write-ahead log shipped to Azure for an hour, so point-in-time recovery is falling behind.'
+    severity: 1
+    enabled: true
+    scopes: [logs.id]
+    evaluationFrequency: 'PT15M'
+    windowSize: 'PT1H'
+    criteria: {
+      allOf: [
+        {
+          query: 'Syslog | where SyslogMessage has "clinithetics-pitr: ship ok" | summarize ok = count()'
+          timeAggregation: 'Total'
+          metricMeasureColumn: 'ok'
+          operator: 'LessThan'
+          threshold: 1
+          failingPeriods: {
+            numberOfEvaluationPeriods: 1
+            minFailingPeriodsToAlert: 1
+          }
+        }
+      ]
+    }
+    actions: { actionGroups: [alertGroup.id] }
+  }
+}
+
+resource alertBaseBackupMissing 'Microsoft.Insights/scheduledQueryRules@2023-12-01' = {
+  name: '${name}-base-backup-missing'
+  location: location
+  tags: tags
+  properties: {
+    description: 'No Clinithetics ${env} base backup (point-in-time recovery) in the last 26 hours.'
+    severity: 1
+    enabled: true
+    scopes: [logs.id]
+    evaluationFrequency: 'PT1H'
+    windowSize: 'P1D'
+    overrideQueryTimeRange: 'P2D'
+    criteria: {
+      allOf: [
+        {
+          query: 'Syslog | where TimeGenerated > ago(26h) | where SyslogMessage has "clinithetics-pitr: base ok" | summarize ok = count()'
+          timeAggregation: 'Total'
+          metricMeasureColumn: 'ok'
+          operator: 'LessThan'
+          threshold: 1
+          failingPeriods: {
+            numberOfEvaluationPeriods: 1
+            minFailingPeriodsToAlert: 1
+          }
+        }
+      ]
+    }
+    actions: { actionGroups: [alertGroup.id] }
+  }
+}
+
 // Route every alert in this resource group (including Azure Backup's built-in
 // job-failure alerts) to the email above.
 resource alertRouting 'Microsoft.AlertsManagement/actionRules@2021-08-08' = {
