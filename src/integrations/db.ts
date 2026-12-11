@@ -1,13 +1,16 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-// The app's backend is Lovable Cloud. Its settings arrive as VITE_SUPABASE_URL
-// plus VITE_SUPABASE_PUBLISHABLE_KEY (Cloud's .env) or VITE_SUPABASE_ANON_KEY
-// (older self-hosted builds). Real schema types live in ./database.types.ts.
+// Production and staging run on our Azure servers: Vercel sets VITE_SUPABASE_URL and
+// VITE_SUPABASE_ANON_KEY. The Lovable editor preview runs on Lovable Cloud, whose
+// committed .env sets VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. Build-time
+// variables override .env, so on Vercel the URL is Azure's while .env still supplies
+// Lovable's key: the anon key must win whenever it is set, or Azure would get the
+// wrong key. Real schema types live in ./database.types.ts.
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const key = (
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY
-)?.trim();
+  import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+) || undefined;
 
 const validUrl = (() => {
   try {

@@ -12,9 +12,8 @@ already are.
   only Codex.
 - `docs/CODEX-PROMPT.md`: the short version, including the hard rules and
   what each pull request must show.
-- `docs/GO-LIVE.md` for hosting (Lovable Cloud).
 - `infra/azure/README.md` and `docs/deploy/AZURE_SELF_HOSTED.md` before
-  anything that touches the Azure fallback.
+  anything that touches hosting; `docs/GO-LIVE.md` for the pilot checklist.
 
 Where this file and those documents differ on product, database, security or
 hosting rules, those documents win.
@@ -74,22 +73,23 @@ the packet travels with its branch, so it never needs its own PR to `main`.
   founder's call, named explicitly.
 - After merge, the packet stays in `docs/handoffs/` as the record.
 
-## Database (Lovable Cloud)
+## Database: Azure, plus Lovable Cloud for the editor preview
 
-- The app runs on Lovable Cloud (since 11 Dec 2026). The pilot checklist is
-  `docs/GO-LIVE.md`; `infra/azure/` is a tested fallback, not in use.
+- Staging and production run on our Azure servers (`infra/azure/`). Lovable
+  Cloud backs only the Lovable editor preview: made-up data, never real
+  patients (`docs/GO-LIVE.md` §1).
 - `supabase/migrations/` is the source of the schema, and the database tests
   run against it. Lovable Cloud applies copies recorded in `drizzle/migrations/`.
   `supabase/cloud-adapted/` holds the two copies whose storage bucket inserts
   were removed, because Lovable creates buckets with its storage tool.
 - `scripts/check-migration-copies.sh` (run in CI) fails if a copy differs from
-  its source, or if a drizzle migration has no source. For a new migration, add
-  it to `supabase/migrations/` with tests, then have Lovable apply it and add the
-  pair to that script. For a schema change made in Lovable, copy it back into
+  its source, or if a drizzle migration has no source. For a new migration,
+  add it to `supabase/migrations/` with tests (`deploy.sh` applies it to
+  Azure), then have Lovable apply it and add the pair to that script. For a schema change made in Lovable, copy it back into
   `supabase/migrations/` with a test.
-- Import the client from `@/integrations/db`. It accepts
-  `VITE_SUPABASE_PUBLISHABLE_KEY` (Cloud) or `VITE_SUPABASE_ANON_KEY`
-  (self-hosted). Types come from `@/integrations/database.types`, which
-  re-exports the generated file.
+- Import the client from `@/integrations/db`. It uses
+  `VITE_SUPABASE_ANON_KEY` (Azure, set by Vercel) when present, otherwise
+  `VITE_SUPABASE_PUBLISHABLE_KEY` (Lovable Cloud's `.env`). Types come from
+  `@/integrations/database.types`, which re-exports the generated file.
 - With no connection settings, public pages still render, and sign-in and the
   portals show "Sign-in is unavailable in this preview".
