@@ -104,6 +104,21 @@ The drill restores the newest backup into a temporary database, compares it
 with the live data and prints `PASSED` and how long it took. Save that output
 for your records.
 
+Then prove point-in-time recovery on **staging**:
+1. Note the time.
+2. Wait a minute.
+3. Change something in the app, such as a patient's phone number.
+4. Rebuild the database as it was at the time you noted:
+```bash
+bash infra/azure/ops.sh staging restore-to-time "2026-12-11 14:05:00+02"
+```
+It prints which base backup it used, where replay stopped, the newest audit
+entry and how long it took. The change you made should not be in that copy.
+Remove the copy afterwards:
+```bash
+bash infra/azure/ops.sh staging restore-stop
+```
+
 ### 7. Lock the backup retention (once you're happy)
 The 35-day "can't be deleted" rule starts **unlocked**, so it can be changed.
 Once locked, nobody (including you) can shorten it:
@@ -190,6 +205,62 @@ to add. When you no longer want Codex to deploy, delete the login:
   3. Then production.
 - **Ubuntu security updates** install automatically.
 
+## Point-in-time recovery
+
+**What runs:**
+- Postgres copies each finished write-ahead log (WAL) file to the data disk
+  (`volumes/pitr/wal`) at least once a minute.
+- Every 5 minutes `pitr.sh ship` uploads new files to the `db-backups`
+  container under `<env>/wal/`.
+- Every night at 02:15 SAST `pitr.sh base` takes a base backup (`<env>/base/`).
+- The 35-day "can't be deleted" rule covers these files too.
+- The disk keeps 8 days of both, so most restores need no download.
+
+**How much can be lost:**
+- **A bad change or mistaken delete** (the server is fine): nothing before the
+  moment you choose. Recovery can stop at the second before the mistake.
+- **The server and its disks are lost:** up to about 6 minutes, because WAL
+  leaves the server every 5 minutes. Use `--from-azure`.
+
+**Alerts:** you get an email if no WAL has been shipped for an hour, or there
+has been no base backup in 26 hours.
+
+**Restoring.** `ops.sh <env> restore-to-time "<time>"` builds a **separate
+copy** of the database on the server at `127.0.0.1:55433`. The live database
+is not touched, so the copy can be checked first.
+
+Then choose one of these:
+- **Copy back a few rows** (the usual case after a mistaken delete): open Studio
+  (`ops.sh <env> studio`) and copy the rows from the restored copy.
+- **Replace the live database** (only after serious damage). Approve it
+  explicitly, then follow these steps on the server:
+  1. Stop the app: `docker compose stop`.
+  2. Move `volumes/db/data` aside.
+  3. Move the restored data from `volumes/pitr/restore/data` into its place.
+  4. Remove `recovery.signal` if it is still there.
+  5. Start the app: `docker compose up -d`.
+  6. Run `ops.sh <env> check`.
+  7. Take a new base backup: `systemctl start clinithetics-pitr-base`.
+
+  Keep the old data folder until the new one has run for a week.
+
+**Tested in the repository:** `scripts/test-pitr.sh` runs the whole cycle
+against a real Postgres in Docker, using the same archive settings as the
+server:
+- base backup;
+- changes;
+- a mistaken `DELETE`;
+- restore to the second before it.
+
+To use the server's own image:
+```bash
+DB_IMAGE=supabase/postgres:17.6.1.136 scripts/test-pitr.sh
+```
+
+The upload to Azure uses the same `az storage blob upload` as the nightly
+backup. It can only be checked on a deployed server: run `ops.sh staging
+pitr-status` and look for files under `staging/wal/` in the storage account.
+
 ## Day-to-day commands
 
 | Command | What it does |
@@ -198,6 +269,9 @@ to add. When you no longer want Codex to deploy, delete the login:
 | `bash infra/azure/ops.sh prod logs` | Last set-up log, container status, recent backups |
 | `bash infra/azure/ops.sh prod backup-now` | Back up immediately |
 | `bash infra/azure/ops.sh prod restore-drill` | Test-restore the newest backup |
+| `bash infra/azure/ops.sh prod pitr-status` | Point-in-time recovery: newest base backup and WAL, archive failures |
+| `bash infra/azure/ops.sh prod restore-to-time "<time>"` | Rebuild the database as it was at that time, in a separate copy |
+| `bash infra/azure/ops.sh prod restore-stop` | Remove that copy |
 | `bash infra/azure/ops.sh prod studio` | How to open the database admin privately |
 
 ## Rough monthly cost (approximate, before VAT)
