@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - name: Lovable Cloud migration copies match supabase/migrations
+        run: scripts/check-migration-copies.sh
       - run: npm ci
       - run: npx tsc -p tsconfig.app.json --noEmit
       - run: npm run lint

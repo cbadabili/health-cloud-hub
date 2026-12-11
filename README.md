@@ -57,9 +57,9 @@ Open the printed URL, e.g. `http://localhost:8080`.
 ### Lovable setup
 
 This project uses Vite, React, Tailwind CSS, and the Supabase JavaScript client.
-In Lovable, set `VITE_SUPABASE_URL` to the self-hosted Supabase API URL and
-`VITE_SUPABASE_ANON_KEY` to its public anonymous key in the project's
-environment settings. The app displays a setup screen if either value is
+The backend is Lovable Cloud: its public URL and publishable key are in
+`.env`, written by Lovable. To point a build at the self-hosted (Azure)
+fallback instead, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The app displays a setup screen if either value is
 missing or the URL is invalid. Never put a service-role key in a `VITE_`
 variable; browser variables are included in the client bundle.
 

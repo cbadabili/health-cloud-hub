@@ -18,7 +18,11 @@ The product plan is in the PRD (Draft v1.0, 24 Nov 2026). Increment 1
 staff roles, invitations, staff two-step sign-in, patient registry with
 duplicate review and merge, audit log, portal re-linking, Pula/Rand locale.
 
-**Hosting:** we do **not** use Supabase's cloud. We run the open-source
+**Hosting (changed 11 Dec 2026):** the app now runs on **Lovable Cloud**. See
+`docs/GO-LIVE.md` and the "Database (Lovable Cloud)" section of `AGENTS.md`.
+The Azure text below, including Task 0, is kept for the fallback only.
+
+**Previous hosting:** we did **not** use Supabase's cloud. We run the open-source
 Supabase stack ourselves on an Azure VM in **South Africa North**, so patient
 data stays in South Africa. See `docs/deploy/AZURE_SELF_HOSTED.md`. For you
 nothing changes in code: `supabase-js`, RLS, `auth.uid()`, Storage and the

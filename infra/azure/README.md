@@ -1,5 +1,9 @@
 # Setting up the Azure servers
 
+> **Not in use.** Since 11 Dec 2026 the app runs on **Lovable Cloud** (see
+> `docs/GO-LIVE.md`). This set-up is kept, tested, as the fallback in case
+> patient data has to stay in South Africa. Nothing here needs running today.
+
 This folder creates and runs the Clinithetics servers in **Azure South Africa
 North (Johannesburg)**. There are two environments:
 
