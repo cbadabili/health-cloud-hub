@@ -1,70 +1,73 @@
-import { Stethoscope, Mail, MapPin } from "lucide-react";
+import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
+import Brand from "@/components/Brand";
+
+const productLinks = [
+  { label: "Features", href: "/#features" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Who it’s for", href: "/#who-its-for" },
+  { label: "Pricing", href: "/#pricing" },
+];
 
 const Footer = () => {
   return (
-    <footer className="bg-[hsl(210_11%_15%)] text-gray-300 py-16 dark:bg-card dark:border-t dark:border-border">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-          {/* Brand */}
-          <div className="col-span-1 lg:col-span-2">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="p-2 bg-gradient-primary rounded-lg">
-                <Stethoscope className="h-6 w-6 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-white">Clinithetics</h1>
-                <p className="text-xs text-gray-400">EMR & Billing</p>
-              </div>
-            </div>
-            <p className="text-gray-400 leading-relaxed mb-6 max-w-md">
-              Complete cloud-based EMR and medical billing solution designed to streamline 
-              your healthcare practice and enhance patient care.
+    <footer className="bg-ink pb-8 pt-16 text-ink-foreground sm:pt-20">
+      <div className="container">
+        <div className="grid gap-12 border-b border-ink-line pb-12 md:grid-cols-2 lg:grid-cols-[1.4fr_0.7fr_0.7fr_1fr]">
+          <div>
+            <Brand inverse />
+            <p className="mt-6 max-w-sm text-sm leading-6 text-ink-muted">
+              A connected cloud workspace for appointments, patient records, medical billing and coordinated care.
             </p>
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3">
-                <Mail className="h-4 w-4 text-medical-blue" />
-                <a href="mailto:support@clinithetics.com" className="text-sm hover:text-medical-blue transition-colors">
-                  support@clinithetics.com
-                </a>
+            <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-ink-line px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              Built for Southern African care
+            </p>
+          </div>
+
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-ink-foreground">Explore</h2>
+            <ul className="mt-5 space-y-3.5">
+              {productLinks.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="text-sm text-ink-muted transition-colors hover:text-accent">{link.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-ink-foreground">Company</h2>
+            <ul className="mt-5 space-y-3.5">
+              <li><Link to="/privacy" className="text-sm text-ink-muted transition-colors hover:text-accent">Privacy policy</Link></li>
+              <li><Link to="/terms" className="text-sm text-ink-muted transition-colors hover:text-accent">Terms of service</Link></li>
+              <li><Link to="/privacy#your-rights" className="text-sm text-ink-muted transition-colors hover:text-accent">Your data rights</Link></li>
+              <li><Link to="/privacy#cookies" className="text-sm text-ink-muted transition-colors hover:text-accent">Cookie policy</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="text-xs font-extrabold uppercase tracking-[0.16em] text-ink-foreground">Get in touch</h2>
+            <div className="mt-5 space-y-4">
+              <a href="mailto:support@clinithetics.com" className="group flex items-start gap-3 text-sm text-ink-muted transition-colors hover:text-accent">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                <span>support@clinithetics.com</span>
+              </a>
+              <div className="flex items-start gap-3 text-sm text-ink-muted">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                <span>Cape Town, South Africa</span>
               </div>
-              <div className="flex items-center gap-3">
-                <MapPin className="h-4 w-4 text-medical-blue" />
-                <span className="text-sm">Cape Town, South Africa</span>
-              </div>
+              <Link to="/auth" className="group inline-flex items-center gap-2 pt-2 text-sm font-bold text-ink-foreground transition-colors hover:text-accent">
+                Sign in to your portal
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
             </div>
-          </div>
-
-          {/* Product */}
-          <div>
-            <h3 className="text-white font-semibold mb-6">Product</h3>
-            <ul className="space-y-3">
-              <li><a href="/#features" className="text-gray-400 hover:text-medical-blue transition-colors">Features</a></li>
-              <li><a href="/#pricing" className="text-gray-400 hover:text-medical-blue transition-colors">Pricing</a></li>
-            </ul>
-          </div>
-
-          {/* Support */}
-          <div>
-            <h3 className="text-white font-semibold mb-6">Support</h3>
-            <ul className="space-y-3">
-              <li><a href="mailto:support@clinithetics.com" className="text-gray-400 hover:text-medical-blue transition-colors">Contact Support</a></li>
-              <li><Link to="/privacy#your-rights" className="text-gray-400 hover:text-medical-blue transition-colors">POPIA & DPA</Link></li>
-            </ul>
           </div>
         </div>
 
-        <div className="border-t border-gray-800 pt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-gray-400 text-sm">
-              © {new Date().getFullYear()} Clinithetics EMR & Billing. All rights reserved.
-            </p>
-            <div className="flex gap-6">
-              <Link to="/privacy" className="text-gray-400 hover:text-medical-blue transition-colors text-sm">Privacy Policy</Link>
-              <Link to="/terms" className="text-gray-400 hover:text-medical-blue transition-colors text-sm">Terms of Service</Link>
-              <Link to="/privacy#cookies" className="text-gray-400 hover:text-medical-blue transition-colors text-sm">Cookie Policy</Link>
-            </div>
-          </div>
+        <div className="flex flex-col gap-3 pt-7 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} Clinithetics. All rights reserved.</p>
+          <p>Thoughtful technology for better practice days.</p>
         </div>
       </div>
     </footer>

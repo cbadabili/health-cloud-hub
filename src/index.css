@@ -2,127 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
-
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 210 11% 15%;
+    --background: 60 33% 98%;
+    --foreground: 168 30% 12%;
 
     --card: 0 0% 100%;
-    --card-foreground: 210 11% 15%;
+    --card-foreground: 168 30% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 210 11% 15%;
+    --popover-foreground: 168 30% 12%;
 
-    --primary: 210 100% 45%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 165 61% 25%;
+    --primary-foreground: 60 33% 98%;
 
-    --secondary: 147 55% 95%;
-    --secondary-foreground: 210 11% 15%;
+    --secondary: 150 28% 93%;
+    --secondary-foreground: 168 38% 18%;
 
-    --muted: 210 11% 96%;
-    --muted-foreground: 210 7% 45%;
+    --muted: 120 12% 94%;
+    --muted-foreground: 165 10% 40%;
 
-    --accent: 147 50% 90%;
-    --accent-foreground: 210 11% 15%;
+    --accent: 77 67% 79%;
+    --accent-foreground: 168 44% 15%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 68% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 11% 92%;
-    --input: 210 11% 92%;
-    --ring: 210 100% 45%;
+    --warning: 43 75% 92%;
+    --warning-foreground: 32 75% 22%;
 
-    /* Medical theme colors */
-    --medical-blue: 210 100% 45%;
-    --medical-green: 147 76% 40%;
-    --medical-light-blue: 210 100% 95%;
-    --medical-light-green: 147 55% 95%;
-    --medical-dark: 210 11% 15%;
-    --medical-gray: 210 7% 45%;
+    --border: 150 14% 85%;
+    --input: 150 14% 82%;
+    --ring: 165 61% 30%;
 
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(var(--medical-blue)), hsl(var(--medical-green)));
-    --gradient-hero: linear-gradient(135deg, hsl(var(--medical-light-blue)), hsl(var(--medical-light-green)));
-    --gradient-card: linear-gradient(180deg, hsl(var(--background)), hsl(var(--accent)));
+    /* Existing medical aliases remain available to the portal components. */
+    --medical-blue: 165 61% 28%;
+    --medical-green: 80 48% 38%;
+    --medical-light-blue: 150 28% 93%;
+    --medical-light-green: 77 48% 91%;
+    --medical-dark: 168 30% 12%;
+    --medical-gray: 165 10% 40%;
 
-    /* Shadows */
-    --shadow-soft: 0 2px 20px -5px hsl(var(--medical-blue) / 0.1);
-    --shadow-card: 0 4px 25px -8px hsl(var(--medical-blue) / 0.15);
-    --shadow-elevated: 0 8px 40px -12px hsl(var(--medical-blue) / 0.2);
+    --ink: 168 38% 11%;
+    --ink-foreground: 60 33% 96%;
+    --ink-muted: 150 14% 70%;
+    --ink-line: 160 20% 22%;
 
-    --radius: 0.5rem;
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(165 58% 31%));
+    --gradient-hero: radial-gradient(circle at 82% 18%, hsl(var(--accent) / 0.48), transparent 34%), linear-gradient(145deg, hsl(var(--background)) 15%, hsl(var(--secondary)) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(var(--card)), hsl(var(--secondary) / 0.42));
 
-    --sidebar-background: 0 0% 98%;
+    --shadow-soft: 0 8px 30px -18px hsl(var(--primary) / 0.28);
+    --shadow-card: 0 24px 60px -32px hsl(var(--primary) / 0.34);
+    --shadow-elevated: 0 32px 80px -36px hsl(var(--ink) / 0.42);
 
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --radius: 1rem;
 
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 60 25% 97%;
+    --sidebar-foreground: 168 30% 12%;
+    --sidebar-primary: 165 61% 25%;
+    --sidebar-primary-foreground: 60 33% 98%;
+    --sidebar-accent: 150 28% 93%;
+    --sidebar-accent-foreground: 168 38% 18%;
+    --sidebar-border: 150 14% 85%;
+    --sidebar-ring: 165 61% 30%;
   }
 
   .dark {
-    /* Deep navy surfaces that keep the Clinithetics blue/green brand */
-    --background: 215 28% 8%;
-    --foreground: 210 20% 96%;
+    --background: 168 25% 8%;
+    --foreground: 60 20% 96%;
 
-    --card: 215 25% 11%;
-    --card-foreground: 210 20% 96%;
+    --card: 168 22% 11%;
+    --card-foreground: 60 20% 96%;
 
-    --popover: 215 25% 11%;
-    --popover-foreground: 210 20% 96%;
+    --popover: 168 22% 11%;
+    --popover-foreground: 60 20% 96%;
 
-    --primary: 210 100% 58%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 154 45% 56%;
+    --primary-foreground: 168 40% 10%;
 
-    --secondary: 150 30% 16%;
-    --secondary-foreground: 210 20% 96%;
+    --secondary: 163 20% 16%;
+    --secondary-foreground: 60 20% 96%;
 
-    --muted: 215 20% 16%;
-    --muted-foreground: 215 15% 66%;
+    --muted: 165 16% 15%;
+    --muted-foreground: 150 10% 68%;
 
-    --accent: 215 22% 19%;
-    --accent-foreground: 210 20% 96%;
+    --accent: 77 45% 62%;
+    --accent-foreground: 168 44% 12%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 0 66% 58%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 215 20% 20%;
-    --input: 215 20% 22%;
-    --ring: 210 100% 58%;
+    --warning: 40 30% 15%;
+    --warning-foreground: 43 70% 80%;
 
-    /* Medical theme colors (light tints become dark tints, dark text becomes light) */
-    --medical-blue: 210 100% 62%;
-    --medical-green: 147 60% 46%;
-    --medical-light-blue: 212 55% 15%;
-    --medical-light-green: 150 40% 13%;
-    --medical-dark: 210 20% 96%;
-    --medical-gray: 215 15% 68%;
+    --border: 160 15% 22%;
+    --input: 160 15% 26%;
+    --ring: 154 45% 56%;
 
-    --shadow-soft: 0 2px 20px -5px hsl(0 0% 0% / 0.4);
-    --shadow-card: 0 4px 25px -8px hsl(0 0% 0% / 0.5);
-    --shadow-elevated: 0 8px 40px -12px hsl(0 0% 0% / 0.6);
+    --medical-blue: 154 45% 60%;
+    --medical-green: 80 45% 58%;
+    --medical-light-blue: 163 20% 16%;
+    --medical-light-green: 80 20% 15%;
+    --medical-dark: 60 20% 96%;
+    --medical-gray: 150 10% 68%;
 
-    --sidebar-background: 215 28% 10%;
-    --sidebar-foreground: 210 20% 96%;
-    --sidebar-primary: 210 100% 58%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 215 22% 19%;
-    --sidebar-accent-foreground: 210 20% 96%;
-    --sidebar-border: 215 20% 20%;
-    --sidebar-ring: 210 100% 58%;
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(154 42% 64%));
+    --gradient-hero: radial-gradient(circle at 82% 18%, hsl(var(--primary) / 0.12), transparent 36%), linear-gradient(145deg, hsl(var(--background)) 15%, hsl(var(--secondary)) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(var(--card)), hsl(var(--secondary) / 0.55));
+
+    --shadow-soft: 0 8px 30px -18px hsl(0 0% 0% / 0.5);
+    --shadow-card: 0 24px 60px -30px hsl(0 0% 0% / 0.6);
+    --shadow-elevated: 0 32px 80px -34px hsl(0 0% 0% / 0.7);
+
+    --sidebar-background: 168 25% 10%;
+    --sidebar-foreground: 60 20% 96%;
+    --sidebar-primary: 154 45% 56%;
+    --sidebar-primary-foreground: 168 40% 10%;
+    --sidebar-accent: 163 20% 16%;
+    --sidebar-accent-foreground: 60 20% 96%;
+    --sidebar-border: 160 15% 22%;
+    --sidebar-ring: 154 45% 56%;
   }
 }
 
@@ -131,15 +131,57 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground;
-  }
-
   html {
     scroll-behavior: smooth;
   }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  section[id] {
+    scroll-margin-top: 6rem;
+  }
+
+  ::selection {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+  }
 }
-/* Printing: while a print sheet is open, only it is printed (see encounters/PrintSheet.tsx). */
+
+@layer utilities {
+  .animate-enter {
+    animation: enter 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-enter-delayed {
+    animation: enter 0.8s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-enter,
+  .animate-enter-delayed {
+    animation: none;
+  }
+}
+
+/* While a print sheet is open, only it is printed (see encounters/PrintSheet.tsx). */
 .print-sheet {
   display: none;
 }
