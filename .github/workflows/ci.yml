@@ -50,7 +50,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        # A third-party list on the runner (e.g. packages.microsoft.com) sometimes
+        # answers 403; the Ubuntu lists still refresh, and postgresql-client comes from them.
+        run: |
+          sudo apt-get update || echo "::warning::apt-get update reported an error; continuing"
+          sudo apt-get install -y postgresql-client
       - run: scripts/test-db.sh
 
   infra:
