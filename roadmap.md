@@ -1,14 +1,13 @@
-# AI pre-visit summaries
+# Patient onboarding
 
-- [x] Inspect the patient preparation flow, appointment access rules and existing backend functions.
-- [x] Set up the current AI Gateway SDK and generate types for the workspace default text model.
-- [x] Add secure storage and access rules for patient-owned pre-visit summaries.
-- [x] Build the patient concern form, structured AI generation, review and sharing experience.
-- [x] Make shared summaries available to the appointment's authorised care team.
-- [x] Test generation success, validation, failure recovery and unauthorised access.
-- [x] Verify the patient flow in the browser and check mobile, dark mode, tests, types and lint.
-- [x] Commit the completed feature.
+- [x] Inspect sign-up, patient record creation, practice directory needs and booking rules.
+- [x] Add secure practice discovery and patient onboarding persistence with access-control tests.
+- [x] Build the guided practice selection, first-visit concerns and first appointment flow.
+- [x] Connect sign-up and the patient portal so new and returning patients land in the right step.
+- [x] Verify a confirmed patient can complete the journey, including validation, failure recovery and mobile/dark layouts.
+- [ ] Verify sign-up verification email delivery with a real patient inbox (needs a real test inbox).
+- [x] Run migration-copy, app, type, lint and build checks; commit the completed feature.
 
-The patient reviews the summary before sharing. Keep medical advice out of the output: organise only what the patient reports.
+Patients find a practice through a searchable directory of approved practices. Visit-prep AI remains optional, patient-reviewed and explicitly shared; onboarding must not diagnose or invent details.
 
-Live verification completed with temporary preview accounts: AI generation, editing, private draft saving, explicit sharing, clinician read access, draft privacy, and phone/dark layouts. The isolated SQL runner could not create its scratch database; app tests, types, lint and live backend checks are used instead.
+Live verification used a confirmed temporary patient and isolated made-up clinic: location search, visit details, real booking, database read-back, patient-portal read-back and AI-form handoff all passed. Desktop and 390px layouts passed in light and dark with no page errors. Temporary clinic, booking and patient records were removed afterward. A UI sign-up attempt correctly rejected the reserved example.com domain; verification email delivery remains untested.

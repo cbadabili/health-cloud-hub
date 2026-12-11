@@ -2343,6 +2343,16 @@ export type Database = {
           timezone: string
         }[]
       }
+      list_patient_practices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          country: Database["public"]["Enums"]["country_code"]
+          locations: Json
+          practice_id: string
+          practice_name: string
+          timezone: string
+        }[]
+      }
       lock_and_check_appointment_slot: {
         Args: {
           _ends_at: string

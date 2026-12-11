@@ -81,7 +81,7 @@ const Auth = () => {
         toast.success('Welcome back!');
         // Small delay to ensure the session is set before navigation
         setTimeout(() => {
-          window.location.href = '/dashboard';
+          window.location.href = nextPath;
         }, 100);
       }
     } catch (error) {
@@ -112,7 +112,8 @@ const Auth = () => {
         return;
       }
 
-      const redirectUrl = `${window.location.origin}${nextPath === '/dashboard' ? '/' : nextPath}`;
+      const postSignUpPath = !isDoctor && nextPath === '/dashboard' ? '/patient/onboarding' : nextPath;
+      const redirectUrl = `${window.location.origin}${postSignUpPath}`;
       
       const { data, error } = await supabase.auth.signUp({
         email: formData.email,
@@ -136,6 +137,8 @@ const Auth = () => {
           toast.error('An account with this email already exists. Please sign in instead.');
         } else if (error.message.includes('Password should be')) {
           toast.error('Password does not meet security requirements.');
+        } else if (error.message.includes('email address is not allowed')) {
+          toast.error('Enter a real email address that can receive your verification email.');
         } else {
           toast.error('Could not create account. Please verify your details and try again.');
         }
@@ -143,11 +146,11 @@ const Auth = () => {
         if (isDoctor) {
           toast.success('Account created. We will verify your registration before you can access patient data.');
         }
-        if (data.user.email_confirmed_at) {
-          toast.success('Account created successfully! Redirecting to dashboard...');
+        if (data.session) {
+          toast.success(isDoctor ? 'Redirecting to your doctor portal...' : 'Account created! Let’s choose your practice.');
           setTimeout(() => {
-            window.location.href = '/dashboard';
-          }, 1000);
+            window.location.href = postSignUpPath;
+          }, 500);
         } else {
           toast.success('Account created successfully! Please check your email for verification.');
         }

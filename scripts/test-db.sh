@@ -20,6 +20,7 @@ MIGRATIONS="$ROOT/supabase/migrations"
 EXTRA_MIGRATIONS=(
   "$ROOT/supabase/cloud-adapted/20261211170000-pre-visit-summaries.sql"
   "$ROOT/supabase/cloud-adapted/20261211173000-pre-visit-summary-performance.sql"
+  "$ROOT/supabase/cloud-adapted/20261213170000-patient-onboarding.sql"
 )
 TESTS="$ROOT/supabase/tests"
 TEMPLATE="cch_test_template"

@@ -16,6 +16,7 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { PracticeProvider } from "@/hooks/usePractice";
 import Onboarding from "./pages/practice/Onboarding";
 import AcceptInvite from "./pages/practice/AcceptInvite";
+import PatientOnboarding from "./pages/patient/PatientOnboarding";
 import { supabaseConfigured } from "@/integrations/db";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,14 @@ const App = () => (
                     element={(
                       <ProtectedRoute>
                         <Dashboard />
+                      </ProtectedRoute>
+                    )}
+                  />
+                  <Route
+                    path="/patient/onboarding"
+                    element={(
+                      <ProtectedRoute>
+                        <PatientOnboarding />
                       </ProtectedRoute>
                     )}
                   />

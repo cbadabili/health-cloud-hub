@@ -27,6 +27,7 @@ PAIRS=(
   "0012_harden_has_role_and_icd10.sql|20261213090000-harden-has-role-and-icd10.sql|"
   "0013_pre_visit_summaries.sql||20261211170000-pre-visit-summaries.sql"
   "0014_pre_visit_summary_performance.sql||20261211173000-pre-visit-summary-performance.sql"
+  "0015_patient_onboarding_directory.sql||20261213170000-patient-onboarding.sql"
 )
 # Superseded early migrations that Lovable Cloud never needed.
 SKIPPED_SOURCES=(

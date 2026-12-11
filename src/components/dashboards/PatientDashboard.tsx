@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { Calendar, ClipboardList, Clock, FileText, Pill, DollarSign, User, Home, LogOut, Video } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppointmentBooking from "@/components/patient/AppointmentBooking";
 import MedicalRecords from "@/components/patient/MedicalRecords";
@@ -24,16 +24,24 @@ type UpcomingAppointment = Pick<
   "id" | "provider_id" | "appointment_date" | "appointment_type" | "reason_for_visit" | "status"
 >;
 
+const PATIENT_TABS = ["overview", "appointments", "records", "payments", "visit-prep", "telehealth"];
+
 const PatientDashboard = () => {
   const { user, signOut } = useAuth();
+  const [searchParams] = useSearchParams();
   const displayName = user?.user_metadata?.first_name || user?.email?.split("@")[0] || "there";
-  const [activeTab, setActiveTab] = useState("overview");
+  const requestedTab = searchParams.get("tab") ?? "overview";
+  const [activeTab, setActiveTab] = useState(PATIENT_TABS.includes(requestedTab) ? requestedTab : "overview");
   const [appointments, setAppointments] = useState<UpcomingAppointment[]>([]);
   const [providers, setProviders] = useState<ProviderDetails[]>([]);
   const [activePrescriptionCount, setActivePrescriptionCount] = useState<number | null>(null);
   const [unpaidInvoiceCount, setUnpaidInvoiceCount] = useState<number | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
   const [overviewError, setOverviewError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (PATIENT_TABS.includes(requestedTab)) setActiveTab(requestedTab);
+  }, [requestedTab]);
 
   useEffect(() => {
     let cancelled = false;
@@ -204,6 +212,17 @@ const PatientDashboard = () => {
 
           <TabsContent value="overview" className="space-y-6">
             {overviewError && <p role="alert" className="text-sm text-destructive">{overviewError}</p>}
+            {!loadingOverview && !overviewError && appointments.length === 0 && (
+              <Card className="border-primary/20 bg-primary/5">
+                <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="font-semibold text-foreground">Ready for your first visit?</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Choose a practice, tell us what you need and book your first appointment in one guided flow.</p>
+                  </div>
+                  <Button asChild className="shrink-0"><Link to="/patient/onboarding">Set up my first visit</Link></Button>
+                </CardContent>
+              </Card>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
               {stats.map((stat) => (
                 <Card key={stat.title}>
