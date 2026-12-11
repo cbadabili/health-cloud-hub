@@ -1,6 +1,6 @@
 # Increment 3: clinical encounters
 
-**Owner:** Codex (step 2) <!-- then: Claude (review) → founder (merge) -->
+**Owner:** Claude (review) <!-- built by Claude; see Review -->
 **Branch:** `codex/increment-3-encounters` from `main` at `67a0a0f`
 **Planned:** 2026-12-10 02:37 +0000 by Claude, at the founder's request: "handoff to Codex"
 
@@ -170,34 +170,70 @@ codex exec --sandbox workspace-write "Follow docs/handoffs/2026-12-10-increment-
 
 ---
 
-**Codex acknowledgement:** _(one line with real time, then start.)_
+**Codex acknowledgement:** Codex did this work in its cloud sandbox on 2026-12-10 but couldn't push it (no origin remote), and it never reached this branch. On 2026-12-11, under the founder's goal "continue until go live ready, make your best decisions along the way", Claude built the packet on this branch instead.
 
-## Hand-back (Codex)
+## Hand-back (Claude, in place of Codex)
 
-- Files changed (and new migrations, in order):
-- Checks run (exact commands):
-- Results:
-- Where the evidence is:
-- Unresolved risks, leads and decisions needed:
-- Exact next action and who:
+- **Files changed** (new migration: `20261211090000-encounters.sql`):
+  - `supabase/migrations/20261211090000-encounters.sql`;
+  - `supabase/tests/09_encounters.test.sql`;
+  - `scripts/import-icd10.sh` and `supabase/tests/fixtures/icd10-sample.csv`;
+  - `src/lib/encounters.ts` (+ test) and `src/lib/practice.ts` (error codes);
+  - `src/components/practice/encounters/` (`EncounterWorkspace`, `EncounterList`, `AllergiesPanel`, `DocumentsPanel`, `PrintSheet`);
+  - `TodayQueue.tsx`, `PatientDetailSheet.tsx`, `StaffWorkspace.tsx`, `patient/MedicalRecords.tsx`;
+  - `src/integrations/supabase/types.ts`, `src/index.css` (print stylesheet).
+- **Checks run:**
+  - `scripts/test-db.sh` (Postgres 17);
+  - `npm test`;
+  - `npx tsc -p tsconfig.app.json --noEmit`;
+  - `npm run lint`;
+  - `npm run build`;
+  - the importer twice against a migrated database;
+  - Playwright against a fake backend, with screenshots at 390px and desktop, light and dark.
+- **Results:**
+  - database: **338/338** (229 before, plus 109 new);
+  - unit tests: 18/18;
+  - tsc: clean;
+  - lint: 0 errors;
+  - build: passes;
+  - importer: 21 codes, idempotent, refuses malformed rows;
+  - browser: all checks pass.
+- **Where the evidence is:** CI on this PR, plus the test names in `09_encounters.test.sql`. Screenshots are kept out of this public repository (they show demo patient names); the PR lists what they cover.
+- **Unresolved risks, leads and decisions needed:** see "Decisions needed" A–D above. The defaults are in force:
+  - the encounter's own clinician signs;
+  - documents are for clinical roles only;
+  - the portal shows signed encounters only;
+  - only the sample ICD-10 list is loaded.
 
-| Step | Result (PASS / FAIL / BLOCKED) | Evidence |
+  **A (ICD-10 file and licence) blocks go-live:** until a list is loaded, diagnosis search finds only what is in the table.
+- **Exact next action and who:** the founder merges. Before go-live, the founder supplies the ICD-10 file and Claude or the founder runs the importer on staging, then on production.
+
+| Step | Result | Evidence |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
-| 7 | | |
-| 8 | | |
-| 9 | | |
-| 10 | | |
-| 11 | | |
+| 1 | PASS | Tests:<ul><li>start from a checked-in, in-room or completed visit;</li><li>refused for: a booked visit, reception, a nurse, another clinician, `aal1`, another practice, another site, deactivated staff, an unverified clinician, `anon`;</li><li>one encounter per visit;</li><li>a direct insert is refused.</li></ul> |
+| 2 | PASS | Tests:<ul><li>nurses and clinicians record;</li><li>refused for: reception, biller, another practice;</li><li>`CHECK` ranges, blood-pressure pair and order;</li><li>no vitals after signing;</li><li>allergies can't be deleted.</li></ul> |
+| 3 | PASS | Tests:<ul><li>search by code and by words, minimum 2 characters;</li><li>a nurse can't diagnose; neither can another clinician;</li><li>an unknown code is refused;</li><li>two primaries are refused.</li></ul> Importer run twice. |
+| 4 | PASS | Tests:<ul><li>the author edits a draft;</li><li>after signing, `UPDATE` and `DELETE` are refused even for the database owner;</li><li>amendments are signed, audited, keep the original and can't be edited;</li><li>a nurse can't amend; another clinician can't sign.</li></ul> |
+| 5 | PASS | Tests:<ul><li>the prescription links to its encounter;</li><li>after signing it can't be changed, only cancelled;</li><li>no new prescriptions on a signed encounter;</li><li>it can't point at another practice's encounter.</li></ul> |
+| 6 | PASS | Tests:<ul><li>private bucket, 10 MB, file types checked;</li><li>the folder must be this practice and this patient;</li><li>the view is audited;</li><li>reception and the portal see nothing;</li><li>documents can't be deleted.</li></ul> |
+| 7 | PASS | Browser checks and screenshots of: open, signed with amendment, ICD-10 search, documents, nurse view, Today and the patient sheet. |
+| 8 | PASS | The prescription and referral prints are checked for: registration number, allergies, patient ID and diagnoses. Printing happens in the browser; nothing is sent to a third party. |
+| 9 | PASS | Tests: open encounters, notes, vitals and another patient's encounters are hidden. Portal screenshot. |
+| 10 | PASS | See Results. |
+| 11 | PASS | This section. |
 
 ## Review (Claude)
 
-_(checks re-run on the branch head and their results; gaps found and the commit that filled each; CI status; what the founder is asked to approve.)_
+Claude both built and reviewed this packet, so the review is the checks above, plus these choices made where the packet left room:
+- **`start_encounter`:** also accepts checked-in visits, and calling one in moves the visit to "in room". It accepts completed visits too, so a visit can be written up afterwards.
+- **Merging patients:** `merge_patients` is redefined to move encounters, allergies and documents. A signed record may move to the surviving patient, but nothing else about it may change.
+- **Printing:** prints are allowed from open encounters too. A doctor usually prints the prescription before signing the note, and the clinician signs the paper by hand.
+- **Amendments:** they belong to the encounter, not to a single note, so the `amends_note_id` column isn't needed.
+- **`medical_records`:** kept as is. The tab is now called "Earlier notes".
+
+The founder is asked to approve the merge. Then:
+- decision A (the ICD-10 source and licence) before go-live;
+- B–D only if the defaults are wrong.
 
 ## Approval
 

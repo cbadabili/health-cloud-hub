@@ -239,6 +239,294 @@ export type Database = {
         }
         Relationships: []
       }
+      encounter_diagnoses: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          encounter_id: string
+          id: string
+          is_primary: boolean
+          note: string | null
+          practice_id: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          encounter_id: string
+          id?: string
+          is_primary?: boolean
+          note?: string | null
+          practice_id: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          encounter_id?: string
+          id?: string
+          is_primary?: boolean
+          note?: string | null
+          practice_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      encounter_notes: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          encounter_id: string
+          id: string
+          kind: string
+          practice_id: string
+          signed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          encounter_id: string
+          id?: string
+          kind?: string
+          practice_id: string
+          signed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          encounter_id?: string
+          id?: string
+          kind?: string
+          practice_id?: string
+          signed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      encounter_vitals: {
+        Row: {
+          created_at: string
+          diastolic: number | null
+          encounter_id: string
+          glucose_mmol: number | null
+          height_cm: number | null
+          id: string
+          practice_id: string
+          pulse: number | null
+          recorded_at: string
+          recorded_by: string | null
+          respiratory_rate: number | null
+          spo2: number | null
+          systolic: number | null
+          temperature_c: number | null
+          updated_at: string
+          weight_kg: number | null
+        }
+        Insert: {
+          created_at?: string
+          diastolic?: number | null
+          encounter_id: string
+          glucose_mmol?: number | null
+          height_cm?: number | null
+          id?: string
+          practice_id: string
+          pulse?: number | null
+          recorded_at?: string
+          recorded_by?: string | null
+          respiratory_rate?: number | null
+          spo2?: number | null
+          systolic?: number | null
+          temperature_c?: number | null
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          diastolic?: number | null
+          encounter_id?: string
+          glucose_mmol?: number | null
+          height_cm?: number | null
+          id?: string
+          practice_id?: string
+          pulse?: number | null
+          recorded_at?: string
+          recorded_by?: string | null
+          respiratory_rate?: number | null
+          spo2?: number | null
+          systolic?: number | null
+          temperature_c?: number | null
+          updated_at?: string
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
+      encounters: {
+        Row: {
+          appointment_id: string | null
+          created_at: string
+          id: string
+          opened_at: string
+          opened_by: string | null
+          patient_id: string
+          practice_id: string
+          provider_id: string
+          reason: string | null
+          signed_at: string | null
+          signed_by: string | null
+          site_id: string
+          status: string
+          treatment_plan: string | null
+          updated_at: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          created_at?: string
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          patient_id: string
+          practice_id: string
+          provider_id: string
+          reason?: string | null
+          signed_at?: string | null
+          signed_by?: string | null
+          site_id: string
+          status?: string
+          treatment_plan?: string | null
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          created_at?: string
+          id?: string
+          opened_at?: string
+          opened_by?: string | null
+          patient_id?: string
+          practice_id?: string
+          provider_id?: string
+          reason?: string | null
+          signed_at?: string | null
+          signed_by?: string | null
+          site_id?: string
+          status?: string
+          treatment_plan?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      icd10_codes: {
+        Row: {
+          code: string
+          description: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          description: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          description?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      patient_allergies: {
+        Row: {
+          created_at: string
+          id: string
+          patient_id: string
+          practice_id: string
+          reaction: string | null
+          recorded_at: string
+          recorded_by: string | null
+          severity: string
+          status: string
+          substance: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          patient_id: string
+          practice_id: string
+          reaction?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          severity?: string
+          status?: string
+          substance: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          patient_id?: string
+          practice_id?: string
+          reaction?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          severity?: string
+          status?: string
+          substance?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      patient_documents: {
+        Row: {
+          content_type: string
+          created_at: string
+          encounter_id: string | null
+          file_name: string
+          id: string
+          patient_id: string
+          practice_id: string
+          size_bytes: number
+          storage_path: string
+          title: string | null
+          updated_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          content_type: string
+          created_at?: string
+          encounter_id?: string | null
+          file_name: string
+          id?: string
+          patient_id: string
+          practice_id: string
+          size_bytes: number
+          storage_path: string
+          title?: string | null
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          content_type?: string
+          created_at?: string
+          encounter_id?: string | null
+          file_name?: string
+          id?: string
+          patient_id?: string
+          practice_id?: string
+          size_bytes?: number
+          storage_path?: string
+          title?: string | null
+          updated_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: []
+      }
       invoices: {
         Row: {
           amount: number
@@ -598,6 +886,7 @@ export type Database = {
           created_at: string
           dosage: string
           duration: string
+          encounter_id: string | null
           frequency: string
           id: string
           instructions: string | null
@@ -614,6 +903,7 @@ export type Database = {
           created_at?: string
           dosage: string
           duration: string
+          encounter_id?: string | null
           frequency: string
           id?: string
           instructions?: string | null
@@ -630,6 +920,7 @@ export type Database = {
           created_at?: string
           dosage?: string
           duration?: string
+          encounter_id?: string | null
           frequency?: string
           id?: string
           instructions?: string | null
@@ -1228,6 +1519,66 @@ export type Database = {
           display_name: string
           practice_name: string
           timezone: string
+        }[]
+      }
+      start_encounter: {
+        Args: { _appointment_id: string }
+        Returns: string
+      }
+      start_walk_in_encounter: {
+        Args: { _patient_id: string; _site_id: string; _reason?: string | null }
+        Returns: string
+      }
+      sign_encounter: {
+        Args: { _encounter_id: string }
+        Returns: undefined
+      }
+      amend_encounter: {
+        Args: { _encounter_id: string; _body: string }
+        Returns: string
+      }
+      search_icd10: {
+        Args: { _query: string; _limit?: number }
+        Returns: { code: string; description: string }[]
+      }
+      log_document_view: {
+        Args: { _document_id: string }
+        Returns: string
+      }
+      encounter_print_details: {
+        Args: { _encounter_id: string }
+        Returns: Json
+      }
+      my_signed_encounters: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          opened_at: string
+          signed_at: string
+          practice_name: string
+          timezone: string
+          provider_name: string
+          reason: string | null
+          treatment_plan: string | null
+          diagnoses: Json
+          prescriptions: Json
+        }[]
+      }
+      practice_encounters: {
+        Args: { _practice_id: string; _patient_id?: string | null; _open_only?: boolean; _limit?: number }
+        Returns: {
+          id: string
+          patient_id: string
+          patient_name: string
+          provider_id: string
+          provider_name: string
+          site_id: string
+          site_name: string
+          appointment_id: string | null
+          status: string
+          reason: string | null
+          opened_at: string
+          signed_at: string | null
         }[]
       }
     }

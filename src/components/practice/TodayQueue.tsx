@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Clock, Loader2, Plus } from "lucide-react";
+import { Clock, Loader2, Plus, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { practiceErrorMessage } from "@/lib/practice";
 import { usePractice } from "@/hooks/usePractice";
 import AppointmentActionsDialog from "./AppointmentActionsDialog";
 import BookAppointmentDialog from "./BookAppointmentDialog";
+import EncounterWorkspace from "./encounters/EncounterWorkspace";
 
 type Appointment = Database["public"]["Functions"]["practice_diary"]["Returns"][number];
 type Site = Pick<Database["public"]["Tables"]["sites"]["Row"], "id" | "name">;
@@ -48,6 +49,8 @@ const TodayQueue = () => {
   const [error, setError] = useState<string | null>(null);
   const [bookOpen, setBookOpen] = useState(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+  const [encounterId, setEncounterId] = useState<string | null>(null);
+  const [starting, setStarting] = useState<string | null>(null);
 
   useEffect(() => {
     if (!current) return;
@@ -107,6 +110,26 @@ const TodayQueue = () => {
     await load();
   };
 
+  /** Start (or reopen) the consultation for the clinician's own checked-in or in-room patient. */
+  const startConsultation = async (appointment: Appointment) => {
+    setStarting(appointment.id);
+    const { data, error: rpcError } = await supabase.rpc("start_encounter", { _appointment_id: appointment.id });
+    if (rpcError?.message?.includes("ENCOUNTER_EXISTS")) {
+      const existing = await supabase.from("encounters").select("id").eq("appointment_id", appointment.id).maybeSingle();
+      setStarting(null);
+      if (existing.data) setEncounterId(existing.data.id);
+      return;
+    }
+    setStarting(null);
+    if (rpcError || !data) {
+      toast.error(practiceErrorMessage(rpcError, "Couldn't start the consultation."));
+      return;
+    }
+    setEncounterId(data);
+    await load();
+  };
+  const isMine = (appointment: Appointment) => !!current?.provider_id && appointment.provider_id === current.provider_id;
+
   const today = todayIn(timezone);
   const grouped = (status: string) => appointments.filter((appointment) =>
     status === "other" ? ["cancelled", "no_show"].includes(appointment.status) : appointment.status === status,
@@ -158,9 +181,15 @@ const TodayQueue = () => {
                         <p className="mt-1 text-sm text-muted-foreground">{appointment.site_name}{appointment.room_name ? ` · ${appointment.room_name}` : ""} · {appointment.appointment_type === "telehealth" ? "Telehealth" : "In person"}</p>
                         {appointment.reason_for_visit && <p className="mt-1 text-sm">{appointment.reason_for_visit}</p>}
                       </button>
-                      {!!NEXT[appointment.status]?.length && (
+                      {(!!NEXT[appointment.status]?.length || (isMine(appointment) && ["checked_in", "in_room", "completed"].includes(appointment.status))) && (
                         <div className="flex flex-wrap gap-2 border-t border-border pt-2">
-                          {NEXT[appointment.status].map(({ status, label }) => (
+                          {isMine(appointment) && ["checked_in", "in_room", "completed"].includes(appointment.status) && (
+                            <Button size="sm" onClick={() => void startConsultation(appointment)} disabled={starting === appointment.id}>
+                              {starting === appointment.id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Stethoscope className="mr-1 h-4 w-4" />}
+                              {appointment.status === "checked_in" ? "Start consultation" : "Open consultation"}
+                            </Button>
+                          )}
+                          {(NEXT[appointment.status] ?? []).map(({ status, label }) => (
                             <Button
                               key={status}
                               size="sm"
@@ -190,6 +219,7 @@ const TodayQueue = () => {
         defaultMinutes={15}
         onBooked={() => void load()}
       />
+      <EncounterWorkspace encounterId={encounterId} onOpenChange={(open) => { if (!open) { setEncounterId(null); void load(); } }} />
       <AppointmentActionsDialog
         appointment={selectedAppointment}
         practiceId={current?.practice_id ?? ""}
