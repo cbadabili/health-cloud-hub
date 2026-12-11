@@ -73,7 +73,8 @@ the packet travels with its branch, so it never needs its own PR to `main`.
   founder's call, named explicitly.
 - After merge, the packet stays in `docs/handoffs/` as the record.
 
-## Database client (Lovable preview)
+## Database (Lovable Cloud)
 
-- Import the client and types from `@/integrations/db` and `@/integrations/database.types`, never `@/integrations/supabase/*`: Lovable regenerates those from its unused Cloud database and would erase the real schema types.
-- `supabaseConfigured` (in `db.ts`) is false when `VITE_SUPABASE_PROJECT_ID` is set, i.e. on Lovable Cloud's injected connection; public pages still render and `/auth`, `/invite`, and protected routes show "Sign-in is unavailable in this preview".
+- The app runs on Lovable Cloud; schema changes go through Lovable's migration tool (recorded in `drizzle/migrations/`), applied in the same order as `supabase/migrations/`. `supabase/cloud-adapted/` holds copies with storage bucket inserts removed, because buckets are created with the storage tool.
+- Import the client from `@/integrations/db`: it accepts either `VITE_SUPABASE_PUBLISHABLE_KEY` (Cloud) or `VITE_SUPABASE_ANON_KEY` (self-hosted). Types come from `@/integrations/database.types`, which re-exports the generated file.
+- With no connection settings, public pages still render and sign-in/portals show "Sign-in is unavailable in this preview".

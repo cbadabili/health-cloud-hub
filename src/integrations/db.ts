@@ -1,12 +1,26 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { supabase as generatedClient, supabaseConfigured as hasConnectionSettings } from "./supabase/client";
+import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-// The platform regenerates ./supabase/types.ts from the unused Lovable Cloud
-// database; the app's real schema lives in ./database.types.ts.
-export const supabase = generatedClient as unknown as SupabaseClient<Database>;
-// Lovable Cloud injects its own connection (always with VITE_SUPABASE_PROJECT_ID)
-// into the preview. That database is deliberately unused, so treat it as "not
-// configured"; the self-hosted deployments never set that variable.
-export const supabaseConfigured =
-  hasConnectionSettings && !import.meta.env.VITE_SUPABASE_PROJECT_ID;
+// The app's backend is Lovable Cloud. Its settings arrive as VITE_SUPABASE_URL
+// plus VITE_SUPABASE_PUBLISHABLE_KEY (Cloud's .env) or VITE_SUPABASE_ANON_KEY
+// (older self-hosted builds). Real schema types live in ./database.types.ts.
+const url = import.meta.env.VITE_SUPABASE_URL?.trim();
+const key = (
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY
+)?.trim();
+
+const validUrl = (() => {
+  try {
+    return url && /^https?:$/.test(new URL(url).protocol) ? url : undefined;
+  } catch {
+    return undefined;
+  }
+})();
+
+export const supabaseConfigured = Boolean(validUrl && key);
+
+export const supabase = createClient<Database>(
+  validUrl || "https://not-configured.invalid",
+  key || "not-configured",
+  { auth: { storage: sessionStorage, persistSession: true, autoRefreshToken: true } },
+);

@@ -209,6 +209,125 @@ export type Database = {
           },
         ]
       }
+      cashier_sessions: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          counted_cash: number | null
+          created_at: string
+          expected_cash: number | null
+          id: string
+          notes: string | null
+          opened_at: string
+          opened_by: string
+          opening_float: number
+          practice_id: string
+          site_id: string
+          updated_at: string
+          variance: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          counted_cash?: number | null
+          created_at?: string
+          expected_cash?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opened_by: string
+          opening_float?: number
+          practice_id: string
+          site_id: string
+          updated_at?: string
+          variance?: number | null
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          counted_cash?: number | null
+          created_at?: string
+          expected_cash?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opened_by?: string
+          opening_float?: number
+          practice_id?: string
+          site_id?: string
+          updated_at?: string
+          variance?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cashier_sessions_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cashier_sessions_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_notes: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          credit_number: string
+          id: string
+          invoice_id: string
+          practice_id: string
+          reason: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          credit_number: string
+          id?: string
+          invoice_id: string
+          practice_id: string
+          reason: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          credit_number?: string
+          id?: string
+          invoice_id?: string
+          practice_id?: string
+          reason?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_notes_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_notes_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       doctor_profiles: {
         Row: {
           available_hours: Json | null
@@ -589,38 +708,159 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_counters: {
+        Row: {
+          last_credit_note: number
+          last_invoice: number
+          last_receipt: number
+          practice_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_credit_note?: number
+          last_invoice?: number
+          last_receipt?: number
+          practice_id: string
+        }
+        Update: {
+          last_credit_note?: number
+          last_invoice?: number
+          last_receipt?: number
+          practice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_counters_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: true
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_lines: {
+        Row: {
+          code: string | null
+          created_at: string
+          description: string
+          icd10_code: string | null
+          id: string
+          invoice_id: string
+          line_total: number | null
+          practice_id: string
+          quantity: number
+          tariff_item_id: string | null
+          unit_price: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code?: string | null
+          created_at?: string
+          description: string
+          icd10_code?: string | null
+          id?: string
+          invoice_id: string
+          line_total?: never
+          practice_id: string
+          quantity?: number
+          tariff_item_id?: string | null
+          unit_price: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          description?: string
+          icd10_code?: string | null
+          id?: string
+          invoice_id?: string
+          line_total?: never
+          practice_id?: string
+          quantity?: number
+          tariff_item_id?: string | null
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_lines_icd10_code_fkey"
+            columns: ["icd10_code"]
+            isOneToOne: false
+            referencedRelation: "icd10_codes"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_tariff_item_id_fkey"
+            columns: ["tariff_item_id"]
+            isOneToOne: false
+            referencedRelation: "tariff_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           amount: number
           appointment_id: string | null
+          cancelled_reason: string | null
           created_at: string
+          created_by: string | null
           currency: Database["public"]["Enums"]["currency_code"] | null
           description: string | null
           due_date: string | null
+          encounter_id: string | null
           id: string
-          invoice_number: string
+          idempotency_key: string | null
+          invoice_number: string | null
+          issued_at: string | null
+          issued_by: string | null
+          medical_aid_scheme: string | null
+          member_number: string | null
           paid_date: string | null
           patient_id: string
           practice_id: string
-          provider_id: string
+          provider_id: string | null
           site_id: string | null
           status: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          amount: number
+          amount?: number
           appointment_id?: string | null
+          cancelled_reason?: string | null
           created_at?: string
+          created_by?: string | null
           currency?: Database["public"]["Enums"]["currency_code"] | null
           description?: string | null
           due_date?: string | null
+          encounter_id?: string | null
           id?: string
-          invoice_number: string
+          idempotency_key?: string | null
+          invoice_number?: string | null
+          issued_at?: string | null
+          issued_by?: string | null
+          medical_aid_scheme?: string | null
+          member_number?: string | null
           paid_date?: string | null
           patient_id: string
           practice_id: string
-          provider_id: string
+          provider_id?: string | null
           site_id?: string | null
           status?: string
           updated_at?: string
@@ -628,16 +868,24 @@ export type Database = {
         Update: {
           amount?: number
           appointment_id?: string | null
+          cancelled_reason?: string | null
           created_at?: string
+          created_by?: string | null
           currency?: Database["public"]["Enums"]["currency_code"] | null
           description?: string | null
           due_date?: string | null
+          encounter_id?: string | null
           id?: string
-          invoice_number?: string
+          idempotency_key?: string | null
+          invoice_number?: string | null
+          issued_at?: string | null
+          issued_by?: string | null
+          medical_aid_scheme?: string | null
+          member_number?: string | null
           paid_date?: string | null
           patient_id?: string
           practice_id?: string
-          provider_id?: string
+          provider_id?: string | null
           site_id?: string | null
           status?: string
           updated_at?: string
@@ -648,6 +896,13 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: false
             referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_encounter_id_fkey"
+            columns: ["encounter_id"]
+            isOneToOne: false
+            referencedRelation: "encounters"
             referencedColumns: ["id"]
           },
           {
@@ -1170,6 +1425,86 @@ export type Database = {
           },
         ]
       }
+      payments: {
+        Row: {
+          amount: number
+          cashier_session_id: string | null
+          created_at: string
+          id: string
+          idempotency_key: string | null
+          invoice_id: string
+          method: string
+          practice_id: string
+          receipt_number: string
+          received_at: string
+          received_by: string | null
+          reference: string | null
+          updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          cashier_session_id?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string | null
+          invoice_id: string
+          method: string
+          practice_id: string
+          receipt_number: string
+          received_at?: string
+          received_by?: string | null
+          reference?: string | null
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Update: {
+          amount?: number
+          cashier_session_id?: string | null
+          created_at?: string
+          id?: string
+          idempotency_key?: string | null
+          invoice_id?: string
+          method?: string
+          practice_id?: string
+          receipt_number?: string
+          received_at?: string
+          received_by?: string | null
+          reference?: string | null
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_cashier_session_id_fkey"
+            columns: ["cashier_session_id"]
+            isOneToOne: false
+            referencedRelation: "cashier_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practices: {
         Row: {
           country: Database["public"]["Enums"]["country_code"]
@@ -1675,6 +2010,48 @@ export type Database = {
           },
         ]
       }
+      tariff_items: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          description: string
+          id: string
+          practice_id: string
+          unit_price: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          description: string
+          id?: string
+          practice_id: string
+          unit_price: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          description?: string
+          id?: string
+          practice_id?: string
+          unit_price?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tariff_items_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           country: Database["public"]["Enums"]["country_code"]
@@ -1751,12 +2128,31 @@ export type Database = {
         }
         Returns: boolean
       }
+      can_bill_invoice: { Args: { _invoice_id: string }; Returns: boolean }
       can_read_encounter: { Args: { _encounter_id: string }; Returns: boolean }
       can_record_vitals: { Args: { _encounter_id: string }; Returns: boolean }
       can_use_clinical_folder: { Args: { _name: string }; Returns: boolean }
       cancel_my_appointment: {
         Args: { _appointment_id: string }
         Returns: undefined
+      }
+      cashier_daily_summary: {
+        Args: { _date: string; _practice_id: string; _site_id?: string }
+        Returns: Json
+      }
+      cashier_session_summary: { Args: { _session_id: string }; Returns: Json }
+      close_cashier_session: {
+        Args: { _counted_cash: number; _notes?: string; _session_id: string }
+        Returns: Json
+      }
+      create_invoice: {
+        Args: {
+          _encounter_id?: string
+          _idempotency_key?: string
+          _patient_id: string
+          _site_id: string
+        }
+        Returns: string
       }
       create_practice: {
         Args: {
@@ -1766,7 +2162,15 @@ export type Database = {
         }
         Returns: string
       }
+      credit_invoice: {
+        Args: { _amount: number; _invoice_id: string; _reason: string }
+        Returns: string
+      }
       deactivate_staff: { Args: { _membership_id: string }; Returns: undefined }
+      discard_draft_invoice: {
+        Args: { _invoice_id: string }
+        Returns: undefined
+      }
       encounter_is_signed: { Args: { _encounter_id: string }; Returns: boolean }
       encounter_print_details: {
         Args: { _encounter_id: string }
@@ -1826,6 +2230,12 @@ export type Database = {
         }
         Returns: string
       }
+      invoice_balance: { Args: { _invoice_id: string }; Returns: number }
+      invoice_for_appointment: {
+        Args: { _appointment_id: string }
+        Returns: string
+      }
+      invoice_print_details: { Args: { _invoice_id: string }; Returns: Json }
       is_encounter_clinician: {
         Args: { _encounter_id: string }
         Returns: boolean
@@ -1842,6 +2252,7 @@ export type Database = {
       }
       is_staff_mfa_ok: { Args: { _practice_id: string }; Returns: boolean }
       is_verified_doctor: { Args: { _user_id: string }; Returns: boolean }
+      issue_invoice: { Args: { _invoice_id: string }; Returns: string }
       list_bookable_providers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1872,6 +2283,22 @@ export type Database = {
       merge_patients: {
         Args: { _keep_id: string; _merge_id: string; _reason: string }
         Returns: undefined
+      }
+      my_invoices: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          balance: number
+          currency: Database["public"]["Enums"]["currency_code"]
+          description: string
+          id: string
+          invoice_number: string
+          issued_at: string
+          practice_name: string
+          provider_name: string
+          status: string
+          timezone: string
+        }[]
       }
       my_portal_provider_details: {
         Args: Record<PropertyKey, never>
@@ -1911,6 +2338,14 @@ export type Database = {
           timezone: string
           treatment_plan: string
         }[]
+      }
+      next_billing_number: {
+        Args: { _kind: string; _practice_id: string }
+        Returns: string
+      }
+      open_cashier_session: {
+        Args: { _opening_float?: number; _site_id: string }
+        Returns: string
       }
       platform_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       practice_diary: {
@@ -1963,6 +2398,28 @@ export type Database = {
           status: string
         }[]
       }
+      practice_invoices: {
+        Args: {
+          _limit?: number
+          _patient_id?: string
+          _practice_id: string
+          _status?: string
+        }
+        Returns: {
+          amount: number
+          balance: number
+          created_at: string
+          currency: Database["public"]["Enums"]["currency_code"]
+          id: string
+          invoice_number: string
+          issued_at: string
+          medical_aid_scheme: string
+          patient_id: string
+          patient_name: string
+          site_id: string
+          status: string
+        }[]
+      }
       practice_staff_directory: {
         Args: { _practice_id: string }
         Returns: {
@@ -1991,6 +2448,20 @@ export type Database = {
           _starts_at: string
         }
         Returns: boolean
+      }
+      record_payment: {
+        Args: {
+          _amount: number
+          _idempotency_key?: string
+          _invoice_id: string
+          _method: string
+          _reference?: string
+        }
+        Returns: string
+      }
+      refresh_invoice_status: {
+        Args: { _invoice_id: string }
+        Returns: undefined
       }
       register_patient: {
         Args: {
@@ -2062,6 +2533,10 @@ export type Database = {
       }
       try_uuid: { Args: { _value: string }; Returns: string }
       verify_portal_link: { Args: { _link_id: string }; Returns: undefined }
+      void_payment: {
+        Args: { _payment_id: string; _reason: string }
+        Returns: undefined
+      }
       write_audit_event: {
         Args: {
           _action: string
