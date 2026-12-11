@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/db";
+import type { Database } from "@/integrations/database.types";
 import { usePractice } from "@/hooks/usePractice";
 import { formatDateTime } from "@/lib/locale";
 

@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Video, Clock, RefreshCw } from "lucide-react";
 import DeviceCheck from "@/components/telehealth/DeviceCheck";
 import VideoComingSoon from "@/components/telehealth/VideoComingSoon";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 import { errorMessage } from "@/lib/errors";
 import { usePractice } from "@/hooks/usePractice";
 import { dateKeyIn, formatDate, formatTime, todayIn } from "@/lib/locale";

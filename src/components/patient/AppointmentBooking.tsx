@@ -18,9 +18,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Calendar, Clock, Info, Loader2, MapPin, Stethoscope, User } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 import { useAuth } from "@/hooks/useAuth";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/database.types";
 import { formatDate } from "@/lib/locale";
 import {
   TIME_SLOTS,

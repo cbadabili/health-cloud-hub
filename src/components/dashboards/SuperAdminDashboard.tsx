@@ -11,7 +11,7 @@ import SubscriptionManagement from "@/components/admin/SubscriptionManagement";
 import PaymentsModule from "@/components/admin/PaymentsModule";
 import ClaimsMonitoring from "@/components/admin/ClaimsMonitoring";
 import DoctorVerifications from "@/components/admin/DoctorVerifications";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 
 type PlatformStats = {
   practices_by_country: { BW?: number; ZA?: number };

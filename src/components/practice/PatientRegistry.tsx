@@ -3,7 +3,7 @@ import { Loader2, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/database.types";
 import { usePractice } from "@/hooks/usePractice";
 import { ID_TYPE_LABELS, formatCalendarDate, formatPhone } from "@/lib/locale";
 import { FRONT_DESK_ROLES } from "@/lib/practice";

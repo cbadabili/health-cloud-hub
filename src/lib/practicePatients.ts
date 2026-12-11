@@ -1,5 +1,5 @@
-import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/db";
+import type { Database } from "@/integrations/database.types";
 import { normalizePhone, type CountryCode } from "@/lib/locale";
 
 export type PracticePatient = Database["public"]["Tables"]["patients"]["Row"];

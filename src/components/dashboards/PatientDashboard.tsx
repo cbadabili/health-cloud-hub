@@ -10,8 +10,8 @@ import AppointmentBooking from "@/components/patient/AppointmentBooking";
 import MedicalRecords from "@/components/patient/MedicalRecords";
 import PaymentHistory from "@/components/patient/PaymentHistory";
 import TelehealthAccess from "@/components/patient/TelehealthAccess";
-import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/db";
+import type { Database } from "@/integrations/database.types";
 import { formatDate, formatTime } from "@/lib/locale";
 import { doctorName, myPortalPatientIds } from "@/lib/booking";
 

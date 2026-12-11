@@ -1,5 +1,5 @@
-import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/db";
+import type { Database } from "@/integrations/database.types";
 
 export type Encounter = Database["public"]["Tables"]["encounters"]["Row"];
 export type EncounterListItem = Database["public"]["Functions"]["practice_encounters"]["Returns"][number];

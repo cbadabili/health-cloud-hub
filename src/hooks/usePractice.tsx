@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 import { useAuth } from "@/hooks/useAuth";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/database.types";
 
 export type PracticeRole = Database["public"]["Enums"]["practice_role"];
 export type PracticeSummary = Database["public"]["Functions"]["my_practices"]["Returns"][number];

@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Pill, Activity, Calendar, User } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
-import type { Database, Json } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/db";
+import type { Database, Json } from "@/integrations/database.types";
 import { formatDate } from "@/lib/locale";
 import { doctorName, myPortalPatientIds } from "@/lib/booking";
 

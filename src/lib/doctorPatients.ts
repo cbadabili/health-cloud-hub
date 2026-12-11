@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 
 /** Name and contact details staff see for a practice patient. */
 export interface PatientContact {

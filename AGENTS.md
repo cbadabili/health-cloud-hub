@@ -72,3 +72,8 @@ the packet travels with its branch, so it never needs its own PR to `main`.
   Azure changes, secrets and anything touching real patient data stay the
   founder's call, named explicitly.
 - After merge, the packet stays in `docs/handoffs/` as the record.
+
+## Database client (Lovable preview)
+
+- Import the client and types from `@/integrations/db` and `@/integrations/database.types`, never `@/integrations/supabase/*`: Lovable regenerates those from its unused Cloud database and would erase the real schema types.
+- `supabaseConfigured` (in `db.ts`) is false when `VITE_SUPABASE_PROJECT_ID` is set, i.e. on Lovable Cloud's injected connection; public pages still render and `/auth`, `/invite`, and protected routes show "Sign-in is unavailable in this preview".

@@ -4,12 +4,12 @@ import { Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import ThemeToggle from "@/components/ThemeToggle";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 import { useAuth } from "@/hooks/useAuth";
 import { usePractice } from "@/hooks/usePractice";
 import { COUNTRIES } from "@/lib/locale";
 import { ROLE_LABELS, practiceErrorMessage } from "@/lib/practice";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/database.types";
 
 type Preview = Database["public"]["Functions"]["invitation_preview"]["Returns"][number];
 

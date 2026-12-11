@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 import SuperAdminDashboard from "@/components/dashboards/SuperAdminDashboard";
 import PatientDashboard from "@/components/dashboards/PatientDashboard";
 import DoctorVerificationGate from "@/components/doctor/DoctorVerificationGate";

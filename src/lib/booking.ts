@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 import { formatMoney, formatTime, todayIn, zonedTimeToDate, type CurrencyCode } from "@/lib/locale";
 
 /** Bookable start times (local time), 30-minute slots. */

@@ -1,5 +1,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
+import { supabaseConfigured } from '@/integrations/db';
+import SignInUnavailable from './SignInUnavailable';
 import { Navigate, useLocation } from 'react-router-dom';
 
 interface ProtectedRouteProps {
@@ -9,6 +11,8 @@ interface ProtectedRouteProps {
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const { user, loading } = useAuth();
   const location = useLocation();
+
+  if (!supabaseConfigured) return <SignInUnavailable />;
 
   if (loading) {
     return (

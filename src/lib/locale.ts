@@ -1,4 +1,4 @@
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/database.types";
 
 export type CountryCode = Database["public"]["Enums"]["country_code"];
 export type CurrencyCode = Database["public"]["Enums"]["currency_code"];

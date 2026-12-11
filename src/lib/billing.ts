@@ -1,4 +1,4 @@
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/database.types";
 import type { CurrencyCode, NationalIdType } from "@/lib/locale";
 import type { PracticeRole } from "@/hooks/usePractice";
 

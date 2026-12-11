@@ -1,5 +1,5 @@
-import type { Database } from "@/integrations/supabase/types";
-import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/database.types";
+import { supabase } from "@/integrations/db";
 
 export type RegistrationCouncil = Database["public"]["Enums"]["registration_council"];
 export type VerificationStatus = Database["public"]["Enums"]["verification_status"];

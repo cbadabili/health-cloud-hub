@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Clock, HelpCircle, Loader2, Mail, Siren, Video } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/db";
 import { useAuth } from "@/hooks/useAuth";
 import DeviceCheck from "@/components/telehealth/DeviceCheck";
 import VideoComingSoon from "@/components/telehealth/VideoComingSoon";
 import { companyConfig } from "@/content/companyConfig";
 import { doctorName, myPortalPatientIds, toSlotTime } from "@/lib/booking";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/database.types";
 import { formatDate } from "@/lib/locale";
 
 interface TelehealthAppointment {

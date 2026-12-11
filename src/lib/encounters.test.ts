@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/integrations/db", () => ({ supabase: {} }));
 
 import { bmi, buildClinicalDocumentPath, parseVitals, summariseVitals, validateClinicalFile } from "./encounters";
 
