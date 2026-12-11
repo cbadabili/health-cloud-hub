@@ -50,6 +50,34 @@
       "when": 1797006940685,
       "tag": "0006_doctor_patient_names",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797006975939,
+      "tag": "0007_tenancy_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797006982210,
+      "tag": "0008_platform_stats",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797006988524,
+      "tag": "0009_front_desk",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797006995844,
+      "tag": "0010_encounters",
+      "breakpoints": true
     }
   ]
 }
