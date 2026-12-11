@@ -40,8 +40,8 @@ SELECT tests.is((SELECT count(*)::integer FROM public.medical_records), 1, 'test
 SELECT tests.create_user('billing-doctor@x', '{"role":"doctor"}') AS billing_doctor \gset
 SELECT tests.add_staff(:'practice_bw', :'billing_doctor', 'clinician') AS billing_membership \gset
 SELECT id AS billing_provider FROM public.providers WHERE user_id = :'billing_doctor' AND practice_id = :'practice_bw' \gset
-INSERT INTO public.invoices (practice_id, patient_id, provider_id, amount, invoice_number)
-VALUES (:'practice_bw', :'patient_id', :'billing_provider', 250, 'INV-STATS-1');
+INSERT INTO public.invoices (practice_id, patient_id, provider_id, amount, invoice_number, status)
+VALUES (:'practice_bw', :'patient_id', :'billing_provider', 250, 'INV-STATS-1', 'issued');
 
 SELECT tests.login(:'platform_admin');
 SELECT tests.is((public.platform_stats()->'practices_by_country'->>'BW')::integer, 1, 'super admin gets the Botswana practice count');

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, CalendarDays, ClipboardList, FileText, ListChecks, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
+import { Calendar, CalendarDays, ClipboardList, Receipt, FileText, ListChecks, LogOut, Pill, Settings, Stethoscope, Users, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +15,8 @@ import AvailabilityAdmin from "@/components/practice/admin/AvailabilityAdmin";
 import Diary from "@/components/practice/Diary";
 import TodayQueue from "@/components/practice/TodayQueue";
 import EncounterList from "@/components/practice/encounters/EncounterList";
+import BillingWorkspace from "@/components/practice/billing/BillingWorkspace";
+import { BILLING_ROLES } from "@/lib/billing";
 import AppointmentScheduler from "@/components/doctor/AppointmentScheduler";
 import PatientRecords from "@/components/doctor/PatientRecords";
 import PrescriptionManager from "@/components/doctor/PrescriptionManager";
@@ -54,6 +56,9 @@ const StaffWorkspace = () => {
         { id: "records", label: "Earlier notes", icon: FileText },
         { id: "prescriptions", label: "Prescriptions", icon: Pill },
       );
+    }
+    if (hasRole(...BILLING_ROLES)) {
+      t.push({ id: "billing", label: "Billing", icon: Receipt });
     }
     if (hasRole("owner", "manager")) {
       t.push(
@@ -136,6 +141,9 @@ const StaffWorkspace = () => {
                 <TabsContent value="diary"><Diary /></TabsContent>
                 <TabsContent value="today"><TodayQueue /></TabsContent>
               </>
+            )}
+            {hasRole(...BILLING_ROLES) && (
+              <TabsContent value="billing"><BillingWorkspace /></TabsContent>
             )}
             {(current.provider_id || current.roles.includes("nurse")) && (
               <>

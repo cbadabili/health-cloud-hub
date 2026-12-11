@@ -81,7 +81,7 @@ const PatientDashboard = () => {
           .from("invoices")
           .select("id", { count: "exact", head: true })
           .in("patient_id", patientIds)
-          .in("status", ["pending", "overdue"]),
+          .in("status", ["issued", "part_paid"]),
       ]);
 
       if (cancelled) return;
@@ -146,7 +146,7 @@ const PatientDashboard = () => {
       value: loadingOverview ? "…" : unpaidInvoiceCount ?? "—",
       subtitle: overviewError ? "Invoice count unavailable." : loadingOverview ? "Loading your invoices" : unpaidInvoiceCount === 0
         ? "No unpaid invoices. You are up to date."
-        : "Pending or overdue invoices",
+        : "Invoices still to pay",
       icon: DollarSign,
       color: "text-orange-600 dark:text-orange-400",
     },

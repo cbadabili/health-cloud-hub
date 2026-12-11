@@ -28,6 +28,10 @@ import { FRONT_DESK_ROLES, SEX_LABELS, practiceErrorMessage } from "@/lib/practi
 import BookAppointmentDialog from "./BookAppointmentDialog";
 import { AllergiesPanel, AllergyBanner, usePatientAllergies } from "./encounters/AllergiesPanel";
 import DocumentsPanel from "./encounters/DocumentsPanel";
+import InvoiceDialog from "./billing/InvoiceDialog";
+import NewInvoiceDialog from "./billing/NewInvoiceDialog";
+import { InvoiceList } from "./billing/BillingWorkspace";
+import { BILLING_ROLES, statusLabel } from "@/lib/billing";
 import EncounterList from "./encounters/EncounterList";
 import EncounterWorkspace from "./encounters/EncounterWorkspace";
 
@@ -65,6 +69,7 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
   const canMerge = hasRole("owner", "manager");
   const canSeeLinks = hasRole("owner", "manager", "receptionist");
   const isClinical = hasRole("clinician", "nurse");
+  const canBill = hasRole(...BILLING_ROLES);
   const canStartEncounter = !!current?.provider_id && hasRole("clinician");
   const { allergies, loading: allergiesLoading, reload: reloadAllergies } = usePatientAllergies(isClinical ? patientId : null);
 
@@ -100,12 +105,13 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
         title: `Clinical note by ${providerName(x.provider_id)}`,
         detail: x.diagnosis ?? "",
       })),
-      ...(i.data ?? []).map((x) => ({
+      // A discarded draft (cancelled, never numbered) isn't part of the patient's history.
+      ...(i.data ?? []).filter((x) => x.invoice_number || x.status === "draft").map((x) => ({
         id: x.id,
         kind: "invoice" as const,
         at: x.created_at,
-        title: `Invoice ${x.invoice_number}`,
-        detail: `${formatMoney(x.amount, x.currency ?? current?.currency ?? "BWP")} · ${x.status}`,
+        title: x.invoice_number ? `Invoice ${x.invoice_number}` : "Draft invoice",
+        detail: `${formatMoney(x.amount, x.currency ?? current?.currency ?? "BWP")} · ${statusLabel(x.status)}`,
       })),
     ].sort((x, y) => y.at.localeCompare(x.at));
     setTimeline(items);
@@ -229,6 +235,10 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
               </>
             )}
 
+            {canBill && current && (
+              <BillingSection patientId={patient.id} patientName={`${patient.first_name} ${patient.last_name}`} canStart={!merged} onChanged={load} />
+            )}
+
             {canSeeLinks && links.length > 0 && (
               <section aria-labelledby="pd-portal" className="space-y-2">
                 <h3 id="pd-portal" className="flex items-center gap-2 font-semibold">
@@ -303,6 +313,28 @@ const PatientDetailSheet = ({ patientId, onClose, onChanged }: Props) => {
         />
       </SheetContent>
     </Sheet>
+  );
+};
+
+/** The patient's invoices for billing staff, with "New invoice". */
+const BillingSection = ({ patientId, patientName, canStart, onChanged }: { patientId: string; patientName: string; canStart: boolean; onChanged: () => void }) => {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = () => {
+    setRefreshKey((k) => k + 1);
+    onChanged();
+  };
+  return (
+    <section aria-labelledby="pd-billing" className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="pd-billing" className="font-semibold">Invoices</h3>
+        {canStart && <Button size="sm" variant="outline" onClick={() => setNewOpen(true)}>New invoice</Button>}
+      </div>
+      <InvoiceList patientId={patientId} refreshKey={refreshKey} onOpen={setOpenId} />
+      <NewInvoiceDialog open={newOpen} onOpenChange={setNewOpen} patient={{ id: patientId, name: patientName }} onCreated={(id) => { refresh(); setOpenId(id); }} />
+      <InvoiceDialog invoiceId={openId} onOpenChange={(open) => { if (!open) setOpenId(null); }} onChanged={refresh} />
+    </section>
   );
 };
 
