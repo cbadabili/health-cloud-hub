@@ -20,10 +20,17 @@ SERVER=$ROOT/infra/azure/server
 DB_IMAGE=${DB_IMAGE:-postgres:17}
 WORK=$(mktemp -d)
 PROJECT=pitrtest$$
-SUDO=$([ "$(id -u)" = 0 ] && echo "" || echo "sudo -E")
+SUDO=$([ "$(id -u)" = 0 ] && echo "" || echo "sudo")
 case "$DB_IMAGE" in supabase/*) SUPERUSER=supabase_admin ;; *) SUPERUSER=postgres ;; esac
 export STACK_DIR=$WORK ENV_NAME=test UPLOAD=skip DB_SUPERUSER=$SUPERUSER RESTORE_USER=$SUPERUSER \
        RESTORE_PORT=${RESTORE_PORT:-55499} COMPOSE_PROJECT_NAME=$PROJECT DB_IMAGE
+
+# Run a server script as root with the settings above (sudo -E isn't allowed everywhere).
+as_root() {
+  $SUDO env STACK_DIR="$STACK_DIR" ENV_NAME="$ENV_NAME" UPLOAD="$UPLOAD" DB_SUPERUSER="$DB_SUPERUSER" \
+    RESTORE_USER="$RESTORE_USER" RESTORE_PORT="$RESTORE_PORT" COMPOSE_PROJECT_NAME="$COMPOSE_PROJECT_NAME" \
+    DB_IMAGE="$DB_IMAGE" PATH="$PATH" "$@"
+}
 
 failed=0
 ok() { echo "  ✓ $1"; }
@@ -59,7 +66,7 @@ PY
 touch "$WORK/.env"
 cd "$WORK"
 mkdir -p volumes/pitr/wal volumes/db/data
-docker pull -q "$DB_IMAGE" > /dev/null
+docker image inspect "$DB_IMAGE" > /dev/null 2>&1 || docker pull -q "$DB_IMAGE" > /dev/null
 $SUDO chown "$(docker run --rm --entrypoint id "$DB_IMAGE" -u postgres):$(docker run --rm --entrypoint id "$DB_IMAGE" -g postgres)" volumes/pitr/wal
 echo "Starting $DB_IMAGE with the server's archiving settings"
 docker compose up -d --wait > /dev/null
@@ -71,8 +78,8 @@ sql "CREATE TABLE pitr_check (id int PRIMARY KEY, note text)"
 sql "INSERT INTO pitr_check VALUES (1, 'before the base backup')"
 
 echo "Base backup"
-$SUDO bash "$SERVER/pitr.sh" base
-base=$(find volumes/pitr/base -mindepth 1 -maxdepth 1 -type d -name '*Z' | head -n1)
+as_root bash "$SERVER/pitr.sh" base
+base=$($SUDO find volumes/pitr/base -mindepth 1 -maxdepth 1 -type d -name '*Z' | head -n1)
 [ -n "$base" ] && $SUDO grep -q '^START WAL LOCATION' "$base/backup_label" && ok "base backup has data, label and checksums" || bad "base backup incomplete"
 
 sleep 2
@@ -88,22 +95,22 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 [ "$(sql "SELECT failed_count FROM pg_stat_archiver")" = 0 ] && ok "no archive failures" || bad "the archiver reported failures"
-[ -n "$(find volumes/pitr/wal -name '*.part')" ] && bad "half-copied WAL files left behind" || ok "no half-copied WAL files"
+[ -n "$($SUDO find volumes/pitr/wal -name '*.part')" ] && bad "half-copied WAL files left behind" || ok "no half-copied WAL files"
 
 echo "Restore to $good_time (before the delete)"
-$SUDO bash "$SERVER/restore-to-time.sh" "$good_time"
+as_root bash "$SERVER/restore-to-time.sh" "$good_time"
 rq() { docker exec "clinithetics-restore-$ENV_NAME" psql -U "$SUPERUSER" -d postgres -X -At -c "$1"; }
 got=$(rq "SELECT string_agg(id::text, ',' ORDER BY id) FROM pitr_check")
 [ "$got" = "1,2" ] && ok "the restored copy has both rows from before the delete" || bad "expected rows 1,2, got '$got'"
 [ "$(sql "SELECT count(*) FROM pitr_check")" = 0 ] && ok "the live database was not touched" || bad "the live database changed"
 
 echo "Restore to just now (nothing committed after it)"
-$SUDO bash "$SERVER/restore-to-time.sh" "$(date -u '+%Y-%m-%d %H:%M:%S+00')"
+as_root bash "$SERVER/restore-to-time.sh" "$(date -u '+%Y-%m-%d %H:%M:%S+00')"
 [ "$(rq "SELECT count(*) FROM pitr_check")" = 0 ] && ok "restoring to the latest moment includes the delete" || bad "latest restore is wrong"
 
 echo "Ship (local only)"
-$SUDO bash "$SERVER/pitr.sh" ship > /dev/null && ok "ship runs with uploads off" || bad "ship failed"
-$SUDO bash "$SERVER/restore-to-time.sh" --stop > /dev/null
+as_root bash "$SERVER/pitr.sh" ship > /dev/null && ok "ship runs with uploads off" || bad "ship failed"
+as_root bash "$SERVER/restore-to-time.sh" --stop > /dev/null
 docker ps --format '{{.Names}}' | grep -q "clinithetics-restore-$ENV_NAME" && bad "restored copy still running after --stop" || ok "--stop removes the restored copy"
 
 [ "$failed" = 0 ] && echo "PITR test passed." || { echo "PITR test FAILED."; exit 1; }
